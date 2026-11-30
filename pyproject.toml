@@ -24,7 +24,7 @@ testpaths = ["tests"]
 [tool.ruff]
 line-length = 120
 target-version = "py312"
-extend-exclude = ["site", "web", "data", "eval", "reports", "research_notes"]
+extend-exclude = ["site", "web", "data", "eval", "reports", "research_notes", "deck"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]

@@ -13,3 +13,16 @@ site/
 *.db-wal
 *.db-shm
 .ruff_cache/
+# Deck build tooling and intermediates
+deck/.venv-deck/
+deck/unpacked/
+deck/render/
+deck/template-thumbs*.jpg
+deck/video/frames/
+deck/video/check/
+deck/video/audio/
+deck/video/marks.json
+deck/video/*.mp4
+deck/template/
+deck/shots/*.png
+deck/*.pptx

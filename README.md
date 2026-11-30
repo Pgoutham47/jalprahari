@@ -5,6 +5,8 @@ Build 2036 · Frontier 06: The Rise of New India · Civic governance + clean urb
 
 **Live demo:** https://pgoutham47.github.io/jalprahari/ (click **Watch the Bhagirathpura replay**, then try **Alerts**, **Phones** and **Intake**)
 
+**Demo video (3 min):** https://youtu.be/TDASzHGjyhM
+
 ## The problem
 
 In December 2025, residents of Bhagirathpura, Indore reported foul, discoloured tap water for about two weeks. Each complaint was handled as its own ticket and closed. Sewage was leaking into a drinking-water main beneath a public toilet block with no septic tank. More than 1,400 people fell ill, around 200 were hospitalised, and a medical panel counted at least 15 deaths. The municipal commissioner was removed, and a High Court-appointed commission investigated.

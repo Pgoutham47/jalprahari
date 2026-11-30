@@ -53,9 +53,33 @@ async function load() {
   await Engine.init();
   renderEngineChip();
   await refreshStates();
+  const deep = applyHash();
   render();
   refreshQueue();
-  if (!localStorage.getItem(LS.intro)) openIntro();
+  if (!localStorage.getItem(LS.intro) && !deep) openIntro();
+}
+
+// Deep links: #day=2025-12-24&loc=bhagirathpura&tab=phones&phone=engineer&lang=en
+function applyHash() {
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (![...h.keys()].length) return false;
+  const di = S.R.days.findIndex((d) => d.date === h.get("day"));
+  if (di >= 0) S.i = di;
+  if (S.locs[h.get("loc")]) {
+    S.sel = h.get("loc");
+    const l = S.locs[S.sel];
+    map.setView([l.lat, l.lon], +(h.get("zoom") || 14));
+  }
+  if (["hi", "en"].includes(h.get("lang"))) {
+    S.lang = h.get("lang");
+    $$("#lang-toggle button").forEach((x) => x.classList.toggle("active", x.dataset.lang === S.lang));
+  }
+  if (["citizen", "engineer"].includes(h.get("phone"))) {
+    S.phone = h.get("phone");
+    $$("#phone-toggle button").forEach((x) => x.classList.toggle("active", x.dataset.phone === S.phone));
+  }
+  if (h.get("tab")) showTab(h.get("tab"));
+  return true;
 }
 
 function renderEngineChip() {
