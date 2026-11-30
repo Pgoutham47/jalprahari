@@ -7,7 +7,7 @@
    "answered": 120,
    "category_accuracy": 0.675,
    "locality_accuracy": 0.95,
-   "says_unresolved_accuracy": 0.892,
+   "says_unresolved_accuracy": 0.9,
    "water_quality_precision": 0.895,
    "water_quality_recall": 0.756,
    "quality_reports_usable_for_detection": "32/45",

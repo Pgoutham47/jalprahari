@@ -32,7 +32,7 @@ LEXICON: list[tuple[str, list[str]]] = [
     ("streetlight", ["स्ट्रीट लाइट", "streetlight", "street light"]),
 ]
 SEVERE_CUES = ["बच्चे", "bacche", "children", "कीड़े", "keede", "worm", "hospital", "अस्पताल", "भर्ती", "कई"]
-REPEAT_CUES = ["फिर भी", "closed kar di", "complaint closed", "problem same", "कोई सुनवाई नहीं", "3 दिन से", "2 din se"]
+REPEAT_CUES = ["फिर भी", "closed kar di", "complaint closed", "problem same", "कोई सुनवाई नहीं"]
 
 
 @dataclass

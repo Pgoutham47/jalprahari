@@ -9,7 +9,7 @@
 | Water-quality report detected (recall) | 76% |
 | Water-quality flags that are right (precision) | 90% |
 | Quality reports usable by the detector (right type + right place) | 32/45 |
-| “Closed without a fix” correct | 89% |
+| “Closed without a fix” correct | 90% |
 
 **Category accuracy by language**
 
