@@ -1,6 +1,6 @@
 {
  "file": "messy_complaints.jsonl",
- "model": null,
+ "model": "claude-opus-5-5",
  "engines": {
   "offline": {
    "n": 120,
@@ -17,9 +17,30 @@
     "hinglish": 0.571,
     "mixed": 0.778
    }
+  },
+  "claude": {
+   "n": 120,
+   "answered": 120,
+   "category_accuracy": 1.0,
+   "locality_accuracy": 1.0,
+   "says_unresolved_accuracy": 0.992,
+   "water_quality_precision": 1.0,
+   "water_quality_recall": 1.0,
+   "quality_reports_usable_for_detection": "45/45",
+   "category_accuracy_by_language": {
+    "en": 1.0,
+    "hi": 1.0,
+    "hinglish": 1.0,
+    "mixed": 1.0
+   }
   }
  },
- "claude_usage": null,
+ "claude_usage": {
+  "calls": 120,
+  "input_tokens": 6703,
+  "output_tokens": 4614,
+  "cache_read_input_tokens": 222840
+ },
  "label_counts": {
   "illness": 15,
   "contamination": 30,
@@ -537,6 +558,7 @@
      "banganga"
     ]
    }
-  ]
+  ],
+  "claude": []
  }
 }

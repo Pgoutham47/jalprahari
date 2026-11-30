@@ -53,15 +53,20 @@ Across 8 random simulated cities (seeds 1–8):
 
 To test complaint understanding fairly, [`eval/messy_complaints.jsonl`](eval/messy_complaints.jsonl) holds 120 complaints written separately from the parser, without looking at its keyword lists. They use Devanagari Hindi, Hinglish, English and code-mixed text, with typos, landmarks instead of locality names, and deliberate hard cases (sewage on the street vs. in the tap, illness without the word "water", two issues in one complaint). The set is held out: the parser was not tuned on it.
 
-| | Offline rules | Claude |
+| | Offline rules | Claude (`claude-opus-5-5`) |
 |---|---|---|
-| Category correct | 68% | not run yet |
-| Water-quality reports caught (recall) | 76% | not run yet |
-| Water-quality flags that are right (precision) | 90% | not run yet |
-| Locality correct | 95% | not run yet |
-| Quality reports with the right type and place | 32 of 45 | not run yet |
+| Category correct | 68% | **100%** |
+| Water-quality reports caught (recall) | 76% | **100%** |
+| Water-quality flags that are right (precision) | 90% | **100%** |
+| Locality correct | 95% | **100%** |
+| Quality reports with the right type and place | 32 of 45 | **45 of 45** |
+| "Closed without a fix" read correctly | 90% | **99%** |
 
-Offline accuracy falls from 99% on template text to 68% on messy text, and it is weakest on Hinglish (57%) and Devanagari Hindi (64%). This is the gap Claude is there to close. The Claude column needs an API key (see "Run it"); full per-complaint results are in [`eval/RESULTS.md`](eval/RESULTS.md).
+Category accuracy by language, offline vs Claude: Hinglish 57% vs 100%, Devanagari Hindi 64% vs 100%, code-mixed 78% vs 100%, English 89% vs 100%.
+
+The offline rules fall from 99% on template text to 68% on messy text, and get the type or place wrong for 13 of the 45 water-quality and illness reports, the ones the outbreak detector depends on. Claude, with low effort and a strict JSON schema, got every category and locality right, including misspelt place names the gazetteer misses ("rajwade ke paas", "malhargunj", "sudama ngr", "Bengali chouraha"). The run used 120 calls and 4,614 output tokens; 222,840 of the 229,543 input tokens were served from the prompt cache.
+
+**Caveat on the Claude score.** The 120 complaints were written by a separate Claude agent, not by Indore residents. It never saw the offline keyword lists, which makes the test fair to the rules engine, but Claude classifying text that another Claude instance wrote and labelled may agree more than it would on real complaints. Treat 100% as "Claude handles this kind of messiness", not as a production accuracy figure. The next step is a set written by people from Indore (and, with access, a sample of real 311 / 181 tickets). Full per-complaint results are in [`eval/RESULTS.md`](eval/RESULTS.md).
 
 ## Architecture
 
@@ -104,7 +109,7 @@ flowchart LR
 
 ### Where Claude is used
 
-- **Complaint understanding** (`nlp.parse_with_claude`): category, locality (from a gazetteer of names, Hindi spellings and landmarks), severity, and whether the citizen says an earlier ticket was ignored. Uses `claude-opus-5-5` with a strict JSON schema, low effort, and a cached system prompt.
+- **Complaint understanding** (`nlp.parse_with_claude`), measured on the messy-complaint test above: category, locality (from a gazetteer of names, Hindi spellings and landmarks), severity, and whether the citizen says an earlier ticket was ignored. Uses `claude-opus-5-5` with a strict JSON schema, low effort, and a cached system prompt.
 - **Closure audit** (`audit.claude_check`): does the action-taken note show real work that addresses this complaint?
 - Requests enable server-side refusal fallbacks (`fallbacks: "default"`). Every Claude call falls back to the offline engine on any error, so the demo never breaks.
 

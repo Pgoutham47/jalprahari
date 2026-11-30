@@ -299,8 +299,8 @@ function renderMessyEval(res) {
   const pc = (v) => (typeof v === "number" ? Math.round(v * 100) + "%" : esc(v ?? "-"));
   const row = (label, k) => `<tr><td>${label}</td>${names.map((n) => `<td><b>${pc(eng[n][k])}</b></td>`).join("")}</tr>`;
   $("#messy-eval").innerHTML = `
-    <h3>Complaint understanding on messy, hand-written complaints</h3>
-    <p class="muted">${eng[names[0]].n} complaints in Hindi, Hinglish, English and code-mixed text, with typos, landmarks and deliberate hard cases, written without looking at the parser's keyword lists. This is the honest test.</p>
+    <h3>Complaint understanding on messy complaints</h3>
+    <p class="muted">${eng[names[0]].n} complaints in Hindi, Hinglish, English and code-mixed text, with typos, misspelt places and deliberate hard cases. They were written separately, without looking at the parser's keyword lists, so this is the realistic test for the offline rules.</p>
     <table class="evt"><tr><th></th>${names.map((n) => `<th>${n === "claude" ? "Claude" : "Offline rules"}</th>`).join("")}</tr>
       ${row("Category correct", "category_accuracy")}
       ${row("Water-quality reports caught", "water_quality_recall")}
@@ -308,7 +308,7 @@ function renderMessyEval(res) {
       ${row("Locality correct", "locality_accuracy")}
       ${row("Right type and place (usable by the detector)", "quality_reports_usable_for_detection")}
     </table>
-    ${names.includes("claude") ? "" : '<p class="muted small">Claude column appears after running <code>python -m jalprahari.eval_messy --claude</code> with an API key.</p>'}`;
+    ${names.includes("claude") ? '<p class="muted small">The test complaints were written by a separate Claude agent, not by Indore residents, so Claude may agree with them more than with real complaints. Read 100% as "handles this kind of messiness", not as production accuracy. A set written by residents is the next step.</p>' : '<p class="muted small">Claude column appears after running <code>python -m jalprahari.eval_messy --claude</code> with an API key.</p>'}`;
 }
 
 function renderResults() {

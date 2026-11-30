@@ -2,23 +2,25 @@
 
 120 hand-written complaints in Hindi, Hinglish, English and code-mixed text (`messy_complaints.jsonl`), written without reference to the parser's keyword lists.
 
-| | Offline |
-|---|---|
-| Category correct | 68% |
-| Locality correct | 95% |
-| Water-quality report detected (recall) | 76% |
-| Water-quality flags that are right (precision) | 90% |
-| Quality reports usable by the detector (right type + right place) | 32/45 |
-| “Closed without a fix” correct | 90% |
+| | Offline | Claude |
+|---|---|---|
+| Category correct | 68% | 100% |
+| Locality correct | 95% | 100% |
+| Water-quality report detected (recall) | 76% | 100% |
+| Water-quality flags that are right (precision) | 90% | 100% |
+| Quality reports usable by the detector (right type + right place) | 32/45 | 45/45 |
+| “Closed without a fix” correct | 90% | 99% |
 
 **Category accuracy by language**
 
-| Language | Offline |
-|---|---|
-| en | 89% |
-| hi | 64% |
-| hinglish | 57% |
-| mixed | 78% |
+| Language | Offline | Claude |
+|---|---|---|
+| en | 89% | 100% |
+| hi | 64% | 100% |
+| hinglish | 57% | 100% |
+| mixed | 78% | 100% |
+
+Claude model: `claude-opus-5-5`, 120 calls, 6,703 input and 4,614 output tokens (222,840 input tokens read from cache).
 
 <details><summary>Offline mistakes (42)</summary>
 
@@ -66,5 +68,12 @@
 | m112 | nall me gnda pani aa rha h bdbu marta hai pura kala kala sa sudama ngr | contamination / sudama_nagar | other / unknown |
 | m114 | light nahi jalti raat ko, bhagirathpura main gali, pehle bhi bola tha kuch nahi hua | streetlight / bhagirathpura | other / bhagirathpura |
 | m117 | नल सूखे पड़े हैं, टैंकर भी नहीं आया, बहुत परेशानी है। बाणगंगा | no_supply / banganga | other / banganga |
+
+</details>
+
+<details><summary>Claude mistakes (0)</summary>
+
+| id | text | expected | got |
+|---|---|---|---|
 
 </details>
