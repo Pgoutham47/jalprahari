@@ -1,0 +1,55 @@
+{
+  "complaints_total": 3062,
+  "parsing": {
+    "engine": "offline",
+    "category_accuracy": 0.991,
+    "water_quality_signal": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "tp": 488,
+      "fp": 0,
+      "fn": 0
+    },
+    "locality_accuracy": 0.999,
+    "locality_from_text_share": 0.825,
+    "claude_sample": null
+  },
+  "dedup": {
+    "outbreak_tickets": 376,
+    "outbreak_unique_households": 238,
+    "duplicates_merged": 954,
+    "incidents": 2108
+  },
+  "early_warning": {
+    "outbreak_locality": "bhagirathpura",
+    "first_illness": "2025-12-27",
+    "first_alert_by_level": {
+      "WATCH": "2025-12-14",
+      "WARNING": "2025-12-16",
+      "OUTBREAK_PROBABLE": "2025-12-27"
+    },
+    "lead_days_before_first_illness": {
+      "WATCH": 13,
+      "WARNING": 11,
+      "OUTBREAK_PROBABLE": 0
+    },
+    "outbreak_tickets_before_first_illness": 118,
+    "false_warning_locality_days": 0,
+    "false_warnings": [],
+    "watch_locality_days_elsewhere": 7,
+    "decoy_locality": "vijay_nagar",
+    "decoy_max_level": "WATCH"
+  },
+  "closure_audit": {
+    "audited": 2252,
+    "flagged": 659,
+    "precision": 0.871,
+    "recall": 0.852,
+    "tp": 574,
+    "fp": 85,
+    "fn": 100,
+    "outbreak_closures_before_illness": 118,
+    "outbreak_closures_flagged": 104
+  },
+  "alerts_issued": 27
+}

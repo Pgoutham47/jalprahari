@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JalPrahari · Indore drinking-water early warning</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="logo">💧</span>
+      <div>
+        <h1>JalPrahari <span class="hi">जल प्रहरी</span></h1>
+        <p>AI early warning for drinking-water contamination · Indore</p>
+      </div>
+    </div>
+    <div class="pills">
+      <span class="pill warn" title="No public 311 / 181 dataset exists; this replay uses simulated complaints modelled on the Dec 2025 Bhagirathpura timeline">Simulated data</span>
+      <span class="pill" id="engine-pill">Engine: offline</span>
+    </div>
+  </header>
+
+  <main>
+    <section id="map-wrap">
+      <div id="map"></div>
+      <div class="map-legend">
+        <div><i class="dot lvl-NORMAL"></i>Normal</div>
+        <div><i class="dot lvl-WATCH"></i>Watch</div>
+        <div><i class="dot lvl-WARNING"></i>Warning</div>
+        <div><i class="dot lvl-OUTBREAK_PROBABLE"></i>Outbreak probable</div>
+        <div class="sep"></div>
+        <div><i class="sq c-contam"></i>Water-quality complaint</div>
+        <div><i class="sq c-other"></i>Other complaint</div>
+        <div><i class="ln ln-water"></i>Water main</div>
+        <div><i class="ln ln-risk"></i>Main crossing sewer</div>
+      </div>
+      <div class="date-badge"><div id="date-label">-</div><div id="date-sub"></div></div>
+    </section>
+
+    <aside id="panel">
+      <nav class="tabs">
+        <button data-tab="alerts" class="active">Alerts</button>
+        <button data-tab="locality">Locality</button>
+        <button data-tab="audit">Closure audit</button>
+        <button data-tab="live">Try it live</button>
+        <button data-tab="results">Results</button>
+      </nav>
+
+      <div class="tab" id="tab-alerts">
+        <div class="row between">
+          <h2>Alerts</h2>
+          <div class="seg" id="lang-toggle"><button data-lang="hi" class="active">हिंदी</button><button data-lang="en">English</button></div>
+        </div>
+        <div id="alerts"></div>
+      </div>
+
+      <div class="tab hidden" id="tab-locality">
+        <div id="locality"></div>
+      </div>
+
+      <div class="tab hidden" id="tab-audit">
+        <h2>Closure audit</h2>
+        <p class="muted">Tickets marked "resolved" with no evidence of a fix, or closed while the problem was still being reported. Each one is sent back for a citizen callback before it can count as resolved.</p>
+        <div id="audit-summary" class="stats small"></div>
+        <div id="audit"></div>
+      </div>
+
+      <div class="tab hidden" id="tab-live">
+        <h2>Try it live</h2>
+        <p class="muted">Type a complaint the way a citizen would: Hindi, Hinglish or English.</p>
+        <textarea id="live-text" rows="3">भागीरथपुरा गली 4 में नल से बदबूदार पीला पानी आ रहा है, बच्चों को उल्टी हो रही है</textarea>
+        <div class="row">
+          <button class="btn" id="live-go">Analyse complaint</button>
+          <button class="btn ghost" data-example="hinglish">Hinglish example</button>
+          <button class="btn ghost" data-example="routine">Routine example</button>
+        </div>
+        <div id="live-out"></div>
+        <h3>Audit a closure note</h3>
+        <textarea id="audit-note" rows="2">शिकायत का निराकरण कर दिया गया है।</textarea>
+        <button class="btn" id="audit-go">Check closure</button>
+        <div id="audit-out"></div>
+      </div>
+
+      <div class="tab hidden" id="tab-results">
+        <div id="results"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer>
+    <div class="controls">
+      <button class="btn" id="play">▶ Play</button>
+      <button class="btn ghost" id="story">Replay Bhagirathpura, Dec 2025</button>
+      <select id="speed" title="Playback speed">
+        <option value="900">1×</option>
+        <option value="450" selected>2×</option>
+        <option value="200">4×</option>
+      </select>
+      <input type="range" id="slider" min="0" max="0" value="0">
+    </div>
+    <div class="chart-wrap">
+      <div class="chart-title" id="chart-title"></div>
+      <canvas id="chart" height="110"></canvas>
+    </div>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
