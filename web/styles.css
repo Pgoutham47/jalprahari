@@ -107,6 +107,50 @@ footer { background: var(--card); border-top: 1px solid var(--line); padding: 8p
 .pulse { animation: pulse 1.6s ease-out infinite; }
 @keyframes pulse { 0% { stroke-opacity: .9; stroke-width: 2; } 100% { stroke-opacity: 0; stroke-width: 18; } }
 
+.evt { width: 100%; border-collapse: collapse; font-size: 13px; margin: 6px 0; }
+.evt th, .evt td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.evt th { font-size: 12px; color: var(--muted); font-weight: 600; }
+.evt td b { color: var(--brand); }
+
+/* Real-world timeline caption */
+.real-world { position: absolute; z-index: 500; top: 74px; right: 12px; max-width: 290px; background: rgba(255,255,255,.96); border: 1px solid var(--line); border-left: 4px solid var(--ink); border-radius: 10px; padding: 8px 11px; font-size: 12px; line-height: 1.45; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+.real-world b { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 2px; }
+
+/* Voice input */
+.voice-row { display: flex; gap: 8px; align-items: center; margin: 10px 0 4px; }
+.mic { display: inline-flex; align-items: center; gap: 9px; border: 1px solid var(--brand); background: #fff; color: var(--brand); border-radius: 999px; padding: 8px 16px 8px 12px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.mic:disabled { opacity: .5; cursor: not-allowed; }
+.mic-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--brand); }
+.mic.on { background: #fff0f0; border-color: #c92a2a; color: #c92a2a; }
+.mic.on .mic-dot { background: #c92a2a; animation: blink 1s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: .25; transform: scale(1.3); } }
+.small { font-size: 12px; }
+#mic-status { min-height: 16px; margin-bottom: 4px; }
+.live-pin { display: grid; place-items: center; background: #fff; border: 2px solid #9c36b5; border-radius: 50%; box-shadow: 0 0 0 6px rgba(156,54,181,.25); font-size: 15px; }
+.reply-label { font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
+
+/* Phones */
+.phone { margin: 6px auto 0; max-width: 360px; border: 9px solid #1e2228; border-radius: 30px; background: #efe7dd; overflow: hidden; box-shadow: 0 6px 20px rgba(0,0,0,.15); }
+.phone-top { background: #075e54; color: #fff; padding: 10px 14px; display: flex; flex-direction: column; font-weight: 600; font-size: 14px; }
+.phone-sub { font-weight: 400; font-size: 11px; opacity: .8; }
+.phone-body { height: 470px; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 7px; }
+.bubble { max-width: 86%; padding: 7px 9px 4px; border-radius: 9px; font-size: 13px; line-height: 1.4; box-shadow: 0 1px 1px rgba(0,0,0,.12); background: #fff; align-self: flex-start; }
+.bubble.me { background: #d9fdd3; align-self: flex-end; }
+.bubble.broadcast { border-left: 4px solid var(--WARNING); }
+.bubble .bc { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: var(--WARNING); font-weight: 700; margin-bottom: 2px; }
+.bubble .t { font-size: 10px; color: #667781; text-align: right; margin-top: 3px; }
+.bubble .quick { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.bubble .quick span { border: 1px solid #c8d3dc; border-radius: 14px; padding: 3px 10px; font-size: 12px; color: #027eb5; background: #fff; }
+.bubble .quick .act { cursor: pointer; background: #027eb5; color: #fff; border-color: #027eb5; }
+.bubble .quick .act.ghost { background: #fff; color: #027eb5; }
+.bubble .quick .done { color: #1f6b3a; border-color: #b8e3c6; background: #e3f6ea; }
+.bubble.eng { max-width: 94%; border-left: 4px solid var(--NORMAL); }
+.bubble.eng.lvl-WATCH { border-left-color: var(--WATCH); } .bubble.eng.lvl-WARNING { border-left-color: var(--WARNING); } .bubble.eng.lvl-OUTBREAK_PROBABLE { border-left-color: var(--OUTBREAK_PROBABLE); }
+.lvl-chip { color: #fff; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px; text-transform: uppercase; }
+.checks { display: grid; gap: 3px; margin-top: 5px; font-size: 12px; }
+.checks input { margin: 0 4px 0 0; vertical-align: -2px; }
+#tab-live .bubble { max-width: 100%; background: #fff; border: 1px solid var(--line); }
+
 @media (max-width: 1000px) {
   main { grid-template-columns: 1fr; grid-template-rows: 55vh auto; }
   body { height: auto; }

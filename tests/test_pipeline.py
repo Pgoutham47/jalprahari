@@ -44,3 +44,18 @@ def test_offline_parser(text, cat, loc):
 def test_gps_fallback():
     p = nlp.parse_offline("nal se ganda pani aa raha hai", [22.7306, 75.8656], LOCS)
     assert p.locality == "bhagirathpura" and p.locality_source == "gps"
+
+
+def test_live_api_core():
+    from jalprahari import api_core
+    a = api_core.analyze("bhagirath pura me nal se kala badbudar pani", use_claude=False)
+    assert a["category"] == "contamination" and a["lat"] and a["locality_name"] == "Bhagirathpura"
+    c = api_core.audit_closure("नल से गंदा पानी आ रहा है", "शिकायत का निराकरण कर दिया गया है।", use_claude=False)
+    assert c["suspect"]
+
+
+def test_static_build(tmp_path):
+    from jalprahari import build_static
+    out = build_static.build(tmp_path / "site")
+    for f in ["index.html", "app.js", "engine.js", "replay.json", "py/jalprahari/api_core.py", ".nojekyll"]:
+        assert (out / f).exists(), f

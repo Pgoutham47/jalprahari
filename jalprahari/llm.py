@@ -10,7 +10,25 @@ import json
 import os
 from functools import lru_cache
 
+
+
+def _load_dotenv() -> None:
+    """Read KEY=value lines from a local, git-ignored .env so the key never
+    has to be typed into a shared terminal or committed."""
+    env = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env")
+    if not os.path.exists(env):
+        return
+    for line in open(env, encoding="utf-8"):
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            k, v = line.split("=", 1)
+            os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
+
+_load_dotenv()
 MODEL = os.environ.get("JALPRAHARI_MODEL", "claude-opus-5-5")
+# Running token totals, so evaluations can report what they used.
+USAGE = {"calls": 0, "input_tokens": 0, "output_tokens": 0, "cache_read_input_tokens": 0}
 
 
 def enabled() -> bool:
@@ -48,6 +66,11 @@ def structured(system: str, user: str, schema: dict, effort: str = "low", max_to
         return None
     except anthropic.APIConnectionError:
         return None
+    u = resp.usage
+    USAGE["calls"] += 1
+    USAGE["input_tokens"] += u.input_tokens or 0
+    USAGE["output_tokens"] += u.output_tokens or 0
+    USAGE["cache_read_input_tokens"] += getattr(u, "cache_read_input_tokens", 0) or 0
     if resp.stop_reason in ("refusal", "max_tokens"):
         return None
     text = next((b.text for b in resp.content if b.type == "text"), None)

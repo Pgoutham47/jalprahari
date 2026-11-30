@@ -3,6 +3,8 @@
 **AI early warning for drinking-water contamination, built for Indore.**
 Build 2036 · Frontier 06: The Rise of New India · Civic governance + clean urban infrastructure
 
+**Live demo:** https://pgoutham47.github.io/jalprahari/ (click **Replay Bhagirathpura, Dec 2025**, then open **Phones** and **Try it live**)
+
 ## The problem
 
 In December 2025, residents of Bhagirathpura, Indore reported foul, discoloured tap water for about two weeks. Each complaint was handled as its own ticket and closed. Sewage was leaking into a drinking-water main beneath a public toilet block with no septic tank. More than 1,400 people fell ill, around 200 were hospitalised, and a medical panel counted at least 15 deaths. The municipal commissioner was removed, and a High Court-appointed commission investigated.
@@ -19,6 +21,14 @@ Sources are in [the research report](reports/Frontier%2006%20Indore%20problem%20
 4. **Scores contamination risk.** The cluster is combined with network weak points (old cast-iron mains, mains that cross sewers), PHC diarrhoea counts, and planned works (dirty water right after a repair is expected).
 5. **Alerts and escalates.** It sends Hindi and English alerts with concrete actions: chlorine test, flushing, tankers, boil-water advisory, a health alert to the CMHO. Unacknowledged alerts climb an escalation ladder.
 6. **Audits closures.** Tickets closed with boilerplate ("निराकरण कर दिया गया"), or closed while the cluster is still active, go back for a citizen callback.
+7. **Closes the loop with citizens.** The citizen gets a WhatsApp acknowledgement, a "was it really fixed?" callback when a closure looks fake (a "no" reopens the ticket), and locality advisories (boil water, tankers, ORS, health camp) when the alert level rises.
+
+### In the demo
+
+- **Replay** of 8 weeks in Indore, with the Bhagirathpura story mode and a caption showing what happened in the real outbreak on the same dates.
+- **Phones** tab: the WhatsApp thread one Bhagirathpura resident receives, and the alerts the zonal engineer receives, with an Acknowledge button that stops the escalation.
+- **Try it live:** speak a complaint in Hindi or English (browser speech recognition, Chrome or Edge) or type one. It is classified, dropped on the map as a pin, and you see the WhatsApp reply the citizen would get. There is also a closure-note checker.
+- On the hosted demo there is no server: the same Python package runs in the browser through Pyodide, so the live tools work from a plain link.
 
 ## Results on the simulated replay
 
@@ -37,7 +47,21 @@ Across 8 random simulated cities (seeds 1–8):
 
 **Read these honestly.**
 - The complaints, the pipe network and the PHC counts are simulated, so these numbers show the method works on a realistic replay. They do not show it would have prevented the real outbreak.
-- The offline parser scores about 99% because the simulated text comes from templates. Real complaints are messier, which is why production uses Claude.
+- The offline parser scores about 99% on the simulated complaints only because they come from templates. The messy-complaint test below is the realistic measure.
+
+### Messy, hand-written complaints
+
+To test complaint understanding fairly, [`eval/messy_complaints.jsonl`](eval/messy_complaints.jsonl) holds 120 complaints written separately from the parser, without looking at its keyword lists. They use Devanagari Hindi, Hinglish, English and code-mixed text, with typos, landmarks instead of locality names, and deliberate hard cases (sewage on the street vs. in the tap, illness without the word "water", two issues in one complaint). The set is held out: the parser was not tuned on it.
+
+| | Offline rules | Claude |
+|---|---|---|
+| Category correct | 68% | not run yet |
+| Water-quality reports caught (recall) | 76% | not run yet |
+| Water-quality flags that are right (precision) | 90% | not run yet |
+| Locality correct | 95% | not run yet |
+| Quality reports with the right type and place | 32 of 45 | not run yet |
+
+Offline accuracy falls from 99% on template text to 68% on messy text, and it is weakest on Hinglish (57%) and Devanagari Hindi (64%). This is the gap Claude is there to close. The Claude column needs an API key (see "Run it"); full per-complaint results are in [`eval/RESULTS.md`](eval/RESULTS.md).
 
 ## Architecture
 
@@ -71,8 +95,12 @@ flowchart LR
 | `jalprahari/alerts.py` | Hindi and English alerts, recommended actions, escalation ladder |
 | `jalprahari/audit.py` | Closure auditor: evidence of action, boilerplate, repeat complaints, active cluster |
 | `jalprahari/pipeline.py` | Runs everything day by day with no look-ahead, writes `data/replay.json` and the evaluation |
+| `jalprahari/api_core.py` | The live operations (analyse a complaint, audit a closure), shared by the server and the in-browser build |
 | `jalprahari/server.py` | FastAPI: dashboard, replay, live `/api/analyze` and `/api/audit` |
-| `web/` | Leaflet + OpenStreetMap dashboard with replay slider, alerts, locality drill-down, audit, live analyser |
+| `jalprahari/eval_messy.py` | Evaluates the offline engine and Claude on the messy hand-written complaints |
+| `jalprahari/build_static.py` | Builds `site/` for static hosting, with the Python package for Pyodide |
+| `web/` | Leaflet + OpenStreetMap dashboard: replay, alerts, locality drill-down, audit, phones, voice and live analyser |
+| `web/engine.js` | Uses the Python server when there is one, otherwise runs the package in the browser with Pyodide |
 
 ### Where Claude is used
 
@@ -98,16 +126,20 @@ uv pip install --python .venv/bin/python -r requirements.txt
 
 Open http://127.0.0.1:8000 and click **Replay Bhagirathpura, Dec 2025**.
 
-To use Claude for the live analyser and the audit, set `ANTHROPIC_API_KEY` before starting the server. To rebuild the data and see the evaluation:
+To use Claude for the live analyser and the audit, put `ANTHROPIC_API_KEY=...` in a `.env` file in the project folder (it is git-ignored) or set it in the environment before starting the server. To rebuild the data and see the evaluation:
 
 ```bash
 .venv/bin/python -m jalprahari.simulate && .venv/bin/python -m jalprahari.pipeline
 ```
 
-To also compare Claude against the offline parser on 40 random complaints (makes paid API calls):
+To evaluate on the messy hand-written complaints (offline is free; `--claude` makes about 120 paid API calls):
 
 ```bash
-.venv/bin/python -m jalprahari.pipeline --claude 40
+.venv/bin/python -m jalprahari.eval_messy
+```
+
+```bash
+.venv/bin/python -m jalprahari.eval_messy --claude
 ```
 
 Tests:
@@ -116,7 +148,9 @@ Tests:
 .venv/bin/python -m pytest -q
 ```
 
-**Static hosting** (no live analyser): copy `data/replay.json` into `web/` and serve the `web/` folder; the page falls back to `replay.json`.
+**Static hosting:** `.venv/bin/python -m jalprahari.build_static` writes `site/`, which any static host can serve. The live tools run in the browser with the offline engine. On every push to `main`, GitHub Actions runs the tests, builds `site/` and publishes it to GitHub Pages ([`.github/workflows/pages.yml`](.github/workflows/pages.yml)).
+
+**Voice:** the demo uses the browser's built-in speech recognition, which in Chrome sends audio to Google's speech service. A deployment would use an Indian-language speech service under the city's control, such as Bhashini, and the same parser behind it.
 
 ## Path to a real deployment
 
@@ -128,4 +162,4 @@ Tests:
 
 ## Tech stack
 
-Python 3.12, FastAPI, Pydantic, Anthropic Python SDK (Claude `claude-opus-5-5`, structured outputs), pure-Python statistics (Poisson scan, trigram similarity), Leaflet + OpenStreetMap, vanilla JavaScript, pytest.
+Python 3.12, FastAPI, Pydantic, Anthropic Python SDK (Claude `claude-opus-5-5`, structured outputs), pure-Python statistics (Poisson scan, trigram similarity), Leaflet + OpenStreetMap, vanilla JavaScript, Web Speech API, Pyodide (Python in the browser), pytest, GitHub Actions + GitHub Pages.

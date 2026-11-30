@@ -5,13 +5,14 @@ const LEVELS = ["NORMAL", "WATCH", "WARNING", "OUTBREAK_PROBABLE"];
 const COLORS = { NORMAL: "#7c93a8", WATCH: "#f2a900", WARNING: "#e8590c", OUTBREAK_PROBABLE: "#c92a2a" };
 const LEVEL_LABEL = { NORMAL: "Normal", WATCH: "Watch", WARNING: "Warning", OUTBREAK_PROBABLE: "Outbreak probable" };
 
-const S = { R: null, i: 0, playing: false, timer: null, lang: "hi", sel: null, locs: {}, markers: {}, story: false };
+const S = { R: null, i: 0, playing: false, timer: null, lang: "hi", sel: null, locs: {}, markers: {}, story: false,
+  phone: "citizen", acks: {}, voice: false };
 const $ = (q) => document.querySelector(q);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmtDate = (ds) => new Date(ds + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 const daysBetween = (a, b) => Math.round((new Date(b) - new Date(a)) / 86400000);
 
-let map, complaintLayer, ringLayer;
+let map, complaintLayer, ringLayer, liveLayer;
 
 async function load() {
   let r;
@@ -29,11 +30,16 @@ async function load() {
   slider.value = S.i;
   renderResults();
   render();
-  fetch("/api/status").then((x) => x.json()).then((st) => {
-    const p = $("#engine-pill");
-    p.textContent = st.claude ? `Engine: Claude (${st.model})` : "Engine: offline (set ANTHROPIC_API_KEY for Claude)";
-    if (st.claude) p.classList.add("on");
-  }).catch(() => ($("#engine-pill").textContent = "Static demo"));
+  Engine.init().then((mode) => {
+    const p = $("#engine-pill"), st = Engine.status;
+    if (mode === "server") {
+      p.textContent = st.claude ? `Engine: Claude (${st.model})` : "Engine: offline (set ANTHROPIC_API_KEY for Claude)";
+      if (st.claude) p.classList.add("on");
+    } else {
+      p.textContent = "Engine: offline, runs in your browser";
+      p.title = "Static demo: the Python engine runs in the page via Pyodide. Claude needs the Python server and an API key.";
+    }
+  });
 }
 
 function initMap() {
@@ -56,6 +62,7 @@ function initMap() {
 
   complaintLayer = L.layerGroup().addTo(map);
   ringLayer = L.layerGroup().addTo(map);
+  liveLayer = L.layerGroup().addTo(map);
   S.R.localities.forEach((l) => {
     const m = L.circleMarker([l.lat, l.lon], { radius: 9, color: "#fff", weight: 2, fillColor: COLORS.NORMAL, fillOpacity: 0.85 })
       .addTo(map)
@@ -85,6 +92,16 @@ function initUI() {
     play();
   });
   $("#live-go").addEventListener("click", analyze);
+  initMic();
+  document.querySelectorAll("#phone-toggle button").forEach((b) => b.addEventListener("click", () => {
+    S.phone = b.dataset.phone;
+    document.querySelectorAll("#phone-toggle button").forEach((x) => x.classList.toggle("active", x === b));
+    renderPhone();
+  }));
+  $("#phone-body").addEventListener("click", (e) => {
+    const k = e.target.closest("[data-ack]")?.dataset.ack;
+    if (k) { S.acks[k] = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }); renderPhone(); }
+  });
   $("#audit-go").addEventListener("click", auditNote);
   document.querySelectorAll("[data-example]").forEach((b) => b.addEventListener("click", () => {
     $("#live-text").value = b.dataset.example === "hinglish"
@@ -98,7 +115,9 @@ function initUI() {
 function showTab(t) {
   document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("active", b.dataset.tab === t));
   document.querySelectorAll(".tab").forEach((el) => el.classList.toggle("hidden", el.id !== "tab-" + t));
+  if (t === "live" && Engine.mode === "browser") Engine.loadPython(liveStatus).catch(() => {}); // warm up
 }
+const liveStatus = (msg) => { $("#mic-status").textContent = msg; };
 
 function play() {
   S.playing = true;
@@ -152,6 +171,8 @@ function render() {
   renderAlerts();
   renderLocality();
   renderAudit();
+  renderPhone();
+  renderRealWorld(day.date);
   drawChart();
 
   if (S.story && day.alerts.some((a) => a.locality === S.sel && a.kind !== "reminder")) {
@@ -273,7 +294,25 @@ function drawChart() {
   [0, Math.floor(n / 2), n - 1].forEach((i) => g.fillText(fmtDate(days[i].date).replace(/ \d{4}$/, ""), pad + i * w - 10, H - 3));
 }
 
+function renderMessyEval(res) {
+  const eng = res.engines, names = Object.keys(eng);
+  const pc = (v) => (typeof v === "number" ? Math.round(v * 100) + "%" : esc(v ?? "-"));
+  const row = (label, k) => `<tr><td>${label}</td>${names.map((n) => `<td><b>${pc(eng[n][k])}</b></td>`).join("")}</tr>`;
+  $("#messy-eval").innerHTML = `
+    <h3>Complaint understanding on messy, hand-written complaints</h3>
+    <p class="muted">${eng[names[0]].n} complaints in Hindi, Hinglish, English and code-mixed text, with typos, landmarks and deliberate hard cases, written without looking at the parser's keyword lists. This is the honest test.</p>
+    <table class="evt"><tr><th></th>${names.map((n) => `<th>${n === "claude" ? "Claude" : "Offline rules"}</th>`).join("")}</tr>
+      ${row("Category correct", "category_accuracy")}
+      ${row("Water-quality reports caught", "water_quality_recall")}
+      ${row("Water-quality flags that are right", "water_quality_precision")}
+      ${row("Locality correct", "locality_accuracy")}
+      ${row("Right type and place (usable by the detector)", "quality_reports_usable_for_detection")}
+    </table>
+    ${names.includes("claude") ? "" : '<p class="muted small">Claude column appears after running <code>python -m jalprahari.eval_messy --claude</code> with an API key.</p>'}`;
+}
+
 function renderResults() {
+  fetch("eval-results.json").then((r) => (r.ok ? r.json() : null)).then((res) => res && renderMessyEval(res)).catch(() => {});
   const m = S.R.metrics, e = m.early_warning, a = m.closure_audit, p = m.parsing, dd = m.dedup;
   const lead = e.lead_days_before_first_illness;
   $("#results").innerHTML = `
@@ -288,49 +327,222 @@ function renderResults() {
       <div class="stat"><b>${Math.round(a.recall * 100)}%</b><span>of fake closures caught (precision ${Math.round(a.precision * 100)}%)</span></div>
       <div class="stat"><b>${a.outbreak_closures_flagged}/${a.outbreak_closures_before_illness}</b><span>outbreak tickets closed before the illness that the auditor flags</span></div>
     </div>
-    <h3>Complaint understanding (offline engine)</h3>
+    <div id="messy-eval"></div>
+    <h3>Complaint understanding on simulated (template) text</h3>
     <div class="kv card">
       <div>Category accuracy</div><div>${Math.round(p.category_accuracy * 1000) / 10}%</div>
       <div>Water-quality signal</div><div>precision ${p.water_quality_signal.precision}, recall ${p.water_quality_signal.recall}</div>
       <div>Locality accuracy</div><div>${Math.round(p.locality_accuracy * 1000) / 10}% (${Math.round(p.locality_from_text_share * 100)}% from text, rest from GPS)</div>
       ${p.claude_sample ? `<div>Claude sample</div><div>n=${p.claude_sample.n}: category ${p.claude_sample.category_acc}, locality ${p.claude_sample.locality_acc}</div>` : ""}
     </div>
-    <div class="caveat"><b>Read these numbers honestly.</b> The complaints are simulated: no public 311 or CM Helpline 181 dataset exists. The outbreak follows the public timeline of the Dec 2025 Bhagirathpura incident (complaints from mid-December, taste and odour surge around 25 Dec, first illness 27 Dec). The parser scores are high because the simulated text comes from templates; real complaints are messier, which is why the production engine uses Claude. The network is also simulated. These results show the method works on a realistic replay, not that it would have prevented the real outbreak.</div>`;
+    <div class="caveat"><b>Read these numbers honestly.</b> The complaints are simulated: no public 311 or CM Helpline 181 dataset exists. The outbreak follows the public timeline of the Dec 2025 Bhagirathpura incident (complaints from mid-December, taste and odour surge around 25 Dec, first illness 27 Dec). The template-text parser scores are high because the simulated text comes from templates; the messy-complaint test above is the realistic measure. The network is also simulated. These results show the method works on a realistic replay, not that it would have prevented the real outbreak.</div>`;
 }
+
+const CAT_HI = { illness: "बीमारी", contamination: "पानी की गुणवत्ता", sewer_overflow: "सीवर / नाली ओवरफ्लो", leakage: "पाइप लीकेज",
+  no_supply: "पानी नहीं आया", low_pressure: "कम प्रेशर", garbage: "कचरा", streetlight: "स्ट्रीट लाइट", other: "अन्य" };
 
 async function analyze() {
   const out = $("#live-out");
+  const text = $("#live-text").value.trim();
+  const voice = S.voice;
+  S.voice = false;
   out.innerHTML = '<div class="empty">Analysing…</div>';
   try {
-    const r = await fetch("/api/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: $("#live-text").value }) });
-    const p = await r.json();
-    if (!r.ok) throw new Error(p.detail?.[0]?.msg || "error");
+    const p = await Engine.analyze(text, liveStatus);
     const route = p.illness ? "OUTBREAK check: counted towards the locality's alarm, CMHO looped in"
       : p.contamination_signal ? "Counted towards the locality's contamination alarm"
       : p.water_related ? "Routed to the zonal water team as a routine ticket" : "Not a water complaint: routed to the right department";
     out.innerHTML = `<div class="card kv">
       <div>Category</div><div><b>${esc(p.category)}</b></div>
-      <div>Locality</div><div>${p.locality ? esc(p.locality_name) + " · " + esc(p.locality_name_hi) + ` <span class="tag">from ${esc(p.locality_source)}</span>` : "not found (ask the citizen to share location)"}</div>
+      <div>Locality</div><div>${p.locality ? esc(p.locality_name) + " · " + esc(p.locality_name_hi) + ` <span class="tag">from ${esc(p.locality_source)}</span>` : "not found (the bot asks the citizen to share location)"}</div>
       <div>Water quality</div><div>${p.contamination_signal ? "⚠ yes" : "no"}${p.illness ? " · illness reported" : ""}</div>
       <div>Severity</div><div>${["", "routine", "water-quality problem", "health risk"][p.severity]}</div>
       <div>Earlier ticket ignored?</div><div>${p.says_unresolved ? "yes, citizen says it was closed without a fix" : "no"}</div>
       <div>What happens</div><div>${esc(route)}</div>
+      <div>Channel</div><div>${voice ? "voice note, transcribed in the browser" : "text"}</div>
       <div>Engine</div><div>${esc(p.engine)}</div>
-    </div>`;
+    </div>
+    <div class="reply-label">What the citizen gets back on WhatsApp</div>
+    <div class="bubble bot">${citizenAck(p, "IMC-LIVE-" + String(Date.now()).slice(-5)).replace(/\n/g, "<br>")}</div>`;
+    dropPin(p, text, voice);
   } catch (err) {
-    out.innerHTML = `<div class="empty">The live analyser needs the Python server (python -m jalprahari.server). ${esc(err.message || "")}</div>`;
+    out.innerHTML = `<div class="empty">Could not analyse: ${esc(err.message || err)}</div>`;
   }
+}
+
+function citizenAck(p, id) {
+  if (!p.locality) return esc("🙏 शिकायत मिली। कृपया अपनी लोकेशन 📍 भेजें या मोहल्ले का नाम लिखें, ताकि सही टीम तक पहुँचे।\nPlease share your location so we can route this.");
+  const where = `📍 ${p.locality_name_hi} · ${CAT_HI[p.category] || p.category}`;
+  const lines = [`✅ शिकायत दर्ज हुई: ${id}`, where];
+  if (p.illness) lines.push("🚑 उल्टी-दस्त हो तो ORS लें और नज़दीकी स्वास्थ्य केंद्र जाएँ। आपात स्थिति: 108", "स्वास्थ्य विभाग को सूचना दी गई है।");
+  else if (p.contamination_signal) lines.push("जाँच होने तक पानी उबालकर पिएँ।", "आपके इलाके की ऐसी सभी शिकायतें मिलाकर देखी जाती हैं।");
+  else if (p.water_related) lines.push("ज़ोनल जल टीम को भेजी गई।");
+  else lines.push("संबंधित विभाग को भेजी गई।");
+  if (p.says_unresolved) lines.push("🔁 आपने बताया कि पिछली शिकायत बिना हल के बंद हुई: उसे दोबारा जाँच के लिए खोला गया है।");
+  return esc(lines.join("\n"));
+}
+
+function dropPin(p, text, voice) {
+  if (p.lat == null) return;
+  const pos = [p.lat + (Math.random() - 0.5) * 0.004, p.lon + (Math.random() - 0.5) * 0.004];
+  const icon = L.divIcon({ className: "live-pin", html: `<span>${voice ? "🎙" : "📣"}</span>`, iconSize: [30, 30], iconAnchor: [15, 15] });
+  L.marker(pos, { icon }).addTo(liveLayer)
+    .bindPopup(`<b>Live complaint</b>${voice ? " · voice" : ""}<br>${esc(text)}<br><span class="tag">${esc(p.category)}</span><span class="tag">${esc(p.locality_name)}</span>`)
+    .openPopup();
+  map.flyTo(pos, 15, { duration: 1 });
+  S.sel = p.locality;
+  render();
+}
+
+function initMic() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const btn = $("#mic");
+  if (!SR) {
+    btn.disabled = true;
+    $("#mic-status").textContent = "Voice input needs Chrome or Edge (it uses the browser's speech recognition).";
+    return;
+  }
+  let rec = null;
+  btn.addEventListener("click", () => {
+    if (rec) return rec.stop();
+    let finalText = "";
+    rec = new SR();
+    rec.lang = $("#mic-lang").value;
+    rec.interimResults = true;
+    rec.continuous = false;
+    rec.onstart = () => { btn.classList.add("on"); $("#mic-label").textContent = "Listening… tap to stop"; $("#mic-status").textContent = ""; };
+    rec.onresult = (e) => {
+      let interim = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const t = e.results[i][0].transcript;
+        if (e.results[i].isFinal) finalText += t; else interim += t;
+      }
+      $("#live-text").value = (finalText + interim).trim();
+    };
+    rec.onerror = (e) => {
+      $("#mic-status").textContent = e.error === "not-allowed" ? "Microphone permission was blocked." : e.error === "no-speech" ? "Didn't hear anything. Try again." : "Speech error: " + e.error;
+    };
+    rec.onend = () => {
+      btn.classList.remove("on");
+      $("#mic-label").textContent = "Speak complaint";
+      rec = null;
+      if (finalText.trim()) { S.voice = true; analyze(); }
+    };
+    rec.start();
+  });
 }
 
 async function auditNote() {
   const out = $("#audit-out");
   try {
-    const r = await fetch("/api/audit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ complaint: $("#live-text").value, action_taken: $("#audit-note").value }) });
-    const a = await r.json();
+    const a = await Engine.audit($("#live-text").value, $("#audit-note").value, liveStatus);
     out.innerHTML = `<div class="card"><b>${a.suspect ? "⚑ Needs re-verification" : "✓ Credible closure"}</b> <span class="tag">score ${a.score}</span> <span class="tag">${esc(a.engine)}</span><br><span class="muted">${a.reasons.map(esc).join(" · ") || "Describes a concrete action"}</span></div>`;
-  } catch {
-    out.innerHTML = '<div class="empty">Needs the Python server.</div>';
+  } catch (err) {
+    out.innerHTML = `<div class="empty">Could not check: ${esc(err.message || err)}</div>`;
   }
+}
+
+// ---- Phones: what a citizen and the zonal engineer actually receive -------------------------
+
+function levelDays(key) {
+  // First day (up to today) on which the locality reached each level.
+  const first = {};
+  for (let k = 0; k <= S.i; k++) {
+    const lv = S.R.days[k].assessments[key].level;
+    for (const L2 of LEVELS.slice(1, LEVELS.indexOf(lv) + 1)) if (!first[L2]) first[L2] = S.R.days[k].date;
+  }
+  return first;
+}
+
+function citizenThread(key) {
+  const l = S.locs[key];
+  const rows = S.R.audit.filter((r) => r.locality === key && ["contamination", "illness"].includes(r.category));
+  const r = rows.find((x) => x.suspect) || rows[0];
+  const today = S.R.days[S.i].date;
+  const msgs = [];
+  if (r) {
+    const add = (ts, who, text, extra = {}) => { if (ts.slice(0, 10) <= today) msgs.push({ ts, who, text, ...extra }); };
+    const plus = (ts, min) => { const d = new Date(ts + ":00Z"); d.setUTCMinutes(d.getUTCMinutes() + min); return d.toISOString().slice(0, 16); };
+    add(r.ts, "me", r.text);
+    add(plus(r.ts, 2), "bot", citizenAck({ locality: key, locality_name_hi: l.name_hi, category: r.category,
+      illness: r.category === "illness", contamination_signal: true, water_related: true }, r.id));
+    add(r.closed_at, "bot", esc(`ℹ️ ${r.id} को "हल" बताया गया है।\nअधिकारी का नोट: "${r.action_taken}"`));
+    if (r.suspect) {
+      add(plus(r.closed_at, 1), "bot", esc("☎️ क्या आपकी समस्या सच में ठीक हुई?\nDid the problem actually get fixed?"), { quick: ["1 हाँ, ठीक है", "2 नहीं, अभी भी है"] });
+      add(plus(r.closed_at, 38), "me", "2", { sim: true });
+      add(plus(r.closed_at, 39), "bot", esc("🔁 शिकायत दोबारा खोली गई। पानी की जाँच होने तक इसे हल नहीं माना जाएगा।\nReopened: it will not count as resolved until the water is tested."));
+    }
+  }
+  const first = levelDays(key);
+  if (first.WARNING) msgs.push({ ts: first.WARNING + "T09:00", who: "bot", broadcast: true, text: esc(
+    `⚠️ जल चेतावनी · ${l.name_hi}\nआपके इलाके में कई परिवारों ने गंदे पानी की शिकायत की है। जाँच दल भेजा गया है।\n• पीने का पानी उबालकर पिएँ\n• टैंकर से पानी की व्यवस्था की जा रही है\n• उल्टी-दस्त हो तो ORS लें\nWater alert for ${l.name}: boil drinking water, tankers are being arranged.`) });
+  if (first.OUTBREAK_PROBABLE) msgs.push({ ts: first.OUTBREAK_PROBABLE + "T08:00", who: "bot", broadcast: true, text: esc(
+    `🚑 स्वास्थ्य सूचना · ${l.name_hi}\nनल का पानी न पिएँ। स्वास्थ्य शिविर लगाया जा रहा है। उल्टी-दस्त होने पर तुरंत नज़दीकी स्वास्थ्य केंद्र जाएँ। आपात स्थिति: 108\nHealth notice: do not drink tap water; a health camp is being set up.`) });
+  return { r, msgs: msgs.sort((a, b) => a.ts.localeCompare(b.ts)) };
+}
+
+function engineerThread(key) {
+  const msgs = [];
+  // Once the engineer acknowledges an alert, the unacknowledged reminders that followed it stop.
+  const acked = Object.keys(S.acks).filter((k) => k.startsWith(key + "20")).map((k) => k.slice(key.length, key.length + 10)).sort()[0];
+  for (let k = 0; k <= S.i; k++) {
+    for (const a of S.R.days[k].alerts) {
+      if (a.locality !== key) continue;
+      if (acked && a.kind === "reminder" && a.day >= acked) continue;
+      msgs.push({ ts: a.day + (a.kind === "reminder" ? "T14:00" : "T07:30"), a });
+    }
+  }
+  return msgs;
+}
+
+function renderPhone() {
+  if (!S.R) return;
+  const key = S.sel, l = S.locs[key], body = $("#phone-body");
+  const time = (ts) => `${fmtDate(ts.slice(0, 10)).replace(/ \d{4}$/, "")}, ${ts.slice(11, 16)}`;
+  if (S.phone === "citizen") {
+    const { r, msgs } = citizenThread(key);
+    $("#phone-title").textContent = "IMC जल सेवा · JalPrahari";
+    $("#phone-sub").textContent = "WhatsApp · resident of " + l.name;
+    $("#phone-caption").textContent = r
+      ? `Simulated WhatsApp thread for one ${l.name} resident${r.suspect ? " whose ticket was closed without a fix" : ""}. Messages come from the replay; the citizen's reply is simulated. Locality advisories go to everyone registered in ${l.name}.`
+      : `No water-quality complaints from ${l.name} in this replay. Pick Bhagirathpura on the map to see the full story.`;
+    body.innerHTML = msgs.map((m) => `<div class="bubble ${m.who}${m.broadcast ? " broadcast" : ""}">
+        ${m.broadcast ? '<div class="bc">Locality advisory</div>' : ""}${m.text.replace(/\n/g, "<br>")}
+        ${m.quick ? `<div class="quick">${m.quick.map((q) => `<span>${esc(q)}</span>`).join("")}</div>` : ""}
+        <div class="t">${time(m.ts)}${m.sim ? " · simulated reply" : ""}${m.who === "me" ? " ✓✓" : ""}</div></div>`).join("")
+      || `<div class="empty">Nothing yet on ${fmtDate(S.R.days[S.i].date)}.${r ? ` This resident complains on ${fmtDate(r.ts.slice(0, 10))}.` : ""}</div>`;
+  } else {
+    const msgs = engineerThread(key);
+    $("#phone-title").textContent = "JalPrahari alerts";
+    $("#phone-sub").textContent = "Zonal engineer · " + l.name;
+    $("#phone-caption").textContent = `Alerts for ${l.name} as the zonal engineer receives them. In the replay nobody acknowledges, so alerts climb the escalation ladder. Tap Acknowledge to see what stops it.`;
+    const hi = S.lang === "hi";
+    body.innerHTML = msgs.map(({ ts, a }) => {
+      const k = a.locality + a.day + a.kind;
+      const head = a.kind === "reminder"
+        ? `⏰ <b>Still unacknowledged</b> since ${fmtDate(a.open_since)}<br>Escalated to: <b>${esc(a.notify[a.notify.length - 1])}</b>`
+        : `<span class="lvl-chip" style="background:${COLORS[a.level]}">${LEVEL_LABEL[a.level]}</span> <b>${esc(hi ? a.title_hi : a.title_en)}</b>
+           <div class="small">${esc(a.reasons[0] || "")}</div>
+           <div class="checks">${a.actions.map((x) => `<label><input type="checkbox"> ${esc(hi ? x.hi : x.en)}</label>`).join("")}</div>`;
+      return `<div class="bubble bot eng lvl-${a.level}">${head}
+        <div class="quick">${S.acks[k] ? `<span class="done">✓ Acknowledged ${esc(S.acks[k])}: escalation stopped</span>` : `<span data-ack="${esc(k)}" class="act">Acknowledge</span><span class="act ghost">Call CMHO</span>`}</div>
+        <div class="t">${time(ts)} · risk ${a.risk}</div></div>`;
+    }).join("") || `<div class="empty">No alerts for ${esc(l.name)} up to ${fmtDate(S.R.days[S.i].date)}.</div>`;
+  }
+  body.scrollTop = body.scrollHeight;
+}
+
+// ---- Real-world timeline (public reporting), shown next to the simulated replay ----------------
+const REAL_WORLD = [
+  ["2025-12-12", "2025-12-26", "Residents reported discoloured, foul-smelling tap water from mid-December. The NHRC later noted that no action was taken."],
+  ["2025-12-27", "2025-12-31", "Illness began on 27 December. Door-to-door screening of about 40,000 residents later found 2,456 suspected cases."],
+  ["2026-01-01", "2026-12-31", "About 200 people were in hospital, 32 in ICUs. The municipal commissioner was removed. A medical panel counted 15 deaths."],
+];
+function renderRealWorld(date) {
+  const el = $("#real-world");
+  const hit = REAL_WORLD.find(([a, b]) => date >= a && date <= b);
+  el.classList.toggle("hidden", !hit);
+  if (hit) el.innerHTML = `<b>Bhagirathpura, real world</b>${esc(hit[2])}`;
 }
 
 load();

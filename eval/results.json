@@ -1,0 +1,542 @@
+{
+ "file": "messy_complaints.jsonl",
+ "model": null,
+ "engines": {
+  "offline": {
+   "n": 120,
+   "answered": 120,
+   "category_accuracy": 0.675,
+   "locality_accuracy": 0.95,
+   "says_unresolved_accuracy": 0.892,
+   "water_quality_precision": 0.895,
+   "water_quality_recall": 0.756,
+   "quality_reports_usable_for_detection": "32/45",
+   "category_accuracy_by_language": {
+    "en": 0.889,
+    "hi": 0.643,
+    "hinglish": 0.571,
+    "mixed": 0.778
+   }
+  }
+ },
+ "claude_usage": null,
+ "label_counts": {
+  "illness": 15,
+  "contamination": 30,
+  "no_supply": 14,
+  "low_pressure": 12,
+  "streetlight": 6,
+  "sewer_overflow": 15,
+  "garbage": 8,
+  "leakage": 12,
+  "other": 8
+ },
+ "errors": {
+  "offline": [
+   {
+    "id": "m009",
+    "text": "jab se nal se badbu wala aa raha hai tab se ghar me sabko dast lag gaye, rajwade ke paas wali gali",
+    "expected": [
+     "illness",
+     "rajwada"
+    ],
+    "got": [
+     "illness",
+     "unknown"
+    ]
+   },
+   {
+    "id": "m011",
+    "text": "lagta h pipeline kahi tooti h kyuki nal me nala ka pani aa rha hai, badbu se ulti aane jaisa lagta h. kalani nagar",
+    "expected": [
+     "contamination",
+     "kalani_nagar"
+    ],
+    "got": [
+     "illness",
+     "kalani_nagar"
+    ]
+   },
+   {
+    "id": "m013",
+    "text": "Teen din se water supply nahi hai, complaint close kar di bina pani aaye. Scheme 54",
+    "expected": [
+     "no_supply",
+     "unknown"
+    ],
+    "got": [
+     "other",
+     "unknown"
+    ]
+   },
+   {
+    "id": "m014",
+    "text": "Water supplied this morning had small red worms visible in a glass. Annapurna road near the temple. Many families affected.",
+    "expected": [
+     "contamination",
+     "annapurna"
+    ],
+    "got": [
+     "other",
+     "annapurna"
+    ]
+   },
+   {
+    "id": "m015",
+    "text": "pani aata to h par patli dhaar, motor lagaye bina nahi chadta. bengali square",
+    "expected": [
+     "low_pressure",
+     "bengali_square"
+    ],
+    "got": [
+     "other",
+     "bengali_square"
+    ]
+   },
+   {
+    "id": "m018",
+    "text": "gnda pani gnda pani gnda pani 😡😡 kitni baar complaint kare koi nahi aata musakhedi",
+    "expected": [
+     "contamination",
+     "musakhedi"
+    ],
+    "got": [
+     "other",
+     "musakhedi"
+    ]
+   },
+   {
+    "id": "m019",
+    "text": "सड़क पर नाली का गंदा पानी भरा है, बदबू से जीना मुश्किल। पलासिया",
+    "expected": [
+     "sewer_overflow",
+     "palasia"
+    ],
+    "got": [
+     "contamination",
+     "palasia"
+    ]
+   },
+   {
+    "id": "m026",
+    "text": "Mera beta 3 din se stomach infection se pareshan, doctor ne bola paani ubaal ke pilao, but problem toh supply mein hai na. Bengali Square ke paas",
+    "expected": [
+     "illness",
+     "bengali_square"
+    ],
+    "got": [
+     "other",
+     "bengali_square"
+    ]
+   },
+   {
+    "id": "m030",
+    "text": "nal ke pani me baal aur kachra aa raha h ek baar check to karlo malharganj wale area me",
+    "expected": [
+     "contamination",
+     "malharganj"
+    ],
+    "got": [
+     "garbage",
+     "malharganj"
+    ]
+   },
+   {
+    "id": "m038",
+    "text": "सीवर का पानी सोसाइटी गेट के सामने भर रहा है, जेटिंग मशीन भेज दीजिए",
+    "expected": [
+     "sewer_overflow",
+     "unknown"
+    ],
+    "got": [
+     "other",
+     "unknown"
+    ]
+   },
+   {
+    "id": "m039",
+    "text": "पानी नहीं आ रहा",
+    "expected": [
+     "no_supply",
+     "unknown"
+    ],
+    "got": [
+     "other",
+     "unknown"
+    ]
+   },
+   {
+    "id": "m040",
+    "text": "जूनी इंदौर में सीवरेज लाइन फूट गई है, सड़क पर गंदगी बह रही है",
+    "expected": [
+     "sewer_overflow",
+     "juni_indore"
+    ],
+    "got": [
+     "other",
+     "juni_indore"
+    ]
+   },
+   {
+    "id": "m043",
+    "text": "नल में पानी की धार बहुत कमज़ोर है, बूंद बूंद आता है",
+    "expected": [
+     "low_pressure",
+     "unknown"
+    ],
+    "got": [
+     "other",
+     "unknown"
+    ]
+   },
+   {
+    "id": "m044",
+    "text": "टंकी के पास वाली लाइन से पानी रिस रहा है, सुखलिया",
+    "expected": [
+     "leakage",
+     "sukhliya"
+    ],
+    "got": [
+     "other",
+     "sukhliya"
+    ]
+   },
+   {
+    "id": "m045",
+    "text": "kachre ka dher pani ki tanki ke paas, bahut badbu 🤢 musakhedi",
+    "expected": [
+     "garbage",
+     "musakhedi"
+    ],
+    "got": [
+     "contamination",
+     "musakhedi"
+    ]
+   },
+   {
+    "id": "m046",
+    "text": "Zero supply today in Khajrana area. Tankers being sold privately at Rs 500. Shame.",
+    "expected": [
+     "no_supply",
+     "khajrana"
+    ],
+    "got": [
+     "other",
+     "khajrana"
+    ]
+   },
+   {
+    "id": "m052",
+    "text": "valve se pani tapak raha h din raat, kab thik karoge? malhargunj",
+    "expected": [
+     "leakage",
+     "malharganj"
+    ],
+    "got": [
+     "other",
+     "unknown"
+    ]
+   },
+   {
+    "id": "m053",
+    "text": "पानी में झाग और केमिकल जैसी गंध है, पीने लायक नहीं। बंगाली चौराहा के पीछे वाली कॉलोनी",
+    "expected": [
+     "contamination",
+     "bengali_square"
+    ],
+    "got": [
+     "other",
+     "bengali_square"
+    ]
+   },
+   {
+    "id": "m054",
+    "text": "अन्नपूर्णा नगर में 'मेंटेनेंस' के नाम पर दो दिन से पानी बंद है, कोई पूर्व सूचना नहीं दी गई",
+    "expected": [
+     "no_supply",
+     "annapurna"
+    ],
+    "got": [
+     "other",
+     "annapurna"
+    ]
+   },
+   {
+    "id": "m055",
+    "text": "पीने के पानी में सीवर का पानी मिल रहा है, मोहल्ले में सबके घर यही हाल है। रजवाड़ा के पीछे",
+    "expected": [
+     "contamination",
+     "rajwada"
+    ],
+    "got": [
+     "other",
+     "unknown"
+    ]
+   },
+   {
+    "id": "m060",
+    "text": "पाइप फूटा पड़ा है, पानी बर्बाद हो रहा है, पहले भी शिकायत की थी बंद कर दी बिना सुधार के। परदेशीपुरा",
+    "expected": [
+     "leakage",
+     "pardeshipura"
+    ],
+    "got": [
+     "other",
+     "pardeshipura"
+    ]
+   },
+   {
+    "id": "m062",
+    "text": "dustbin overflow ho raha h palasia market me",
+    "expected": [
+     "garbage",
+     "palasia"
+    ],
+    "got": [
+     "sewer_overflow",
+     "palasia"
+    ]
+   },
+   {
+    "id": "m063",
+    "text": "हमारे घर में नल से काले रंग का पानी आ रहा है जैसे उसमें तेल मिला हो, विजय नगर स्कीम 54 के पास",
+    "expected": [
+     "contamination",
+     "vijay_nagar"
+    ],
+    "got": [
+     "other",
+     "vijay_nagar"
+    ]
+   },
+   {
+    "id": "m064",
+    "text": "गली नंबर 3 में मंदिर के पास चेंबर उफन रहा है, पूरा गंदा पानी सड़क पर",
+    "expected": [
+     "sewer_overflow",
+     "unknown"
+    ],
+    "got": [
+     "contamination",
+     "unknown"
+    ]
+   },
+   {
+    "id": "m065",
+    "text": "bhai road pe pani hi pani, nal ka nahi gutter ka 🤢 vijay nagar",
+    "expected": [
+     "sewer_overflow",
+     "vijay_nagar"
+    ],
+    "got": [
+     "other",
+     "vijay_nagar"
+    ]
+   },
+   {
+    "id": "m069",
+    "text": "paani kala hai",
+    "expected": [
+     "contamination",
+     "unknown"
+    ],
+    "got": [
+     "other",
+     "unknown"
+    ]
+   },
+   {
+    "id": "m070",
+    "text": "Pipeline burst ho gayi Bengali chouraha pe, traffic jam bhi ho raha hai paani ki wajah se",
+    "expected": [
+     "leakage",
+     "bengali_square"
+    ],
+    "got": [
+     "leakage",
+     "unknown"
+    ]
+   },
+   {
+    "id": "m072",
+    "text": "main road pe pipeline phat gayi h hazaro litre pani beh rha h, pani saaf hai par barbaad ho raha. navlakha",
+    "expected": [
+     "leakage",
+     "navlakha"
+    ],
+    "got": [
+     "other",
+     "navlakha"
+    ]
+   },
+   {
+    "id": "m076",
+    "text": "बिजली का खंभा झुका हुआ है और लाइट बंद है",
+    "expected": [
+     "streetlight",
+     "unknown"
+    ],
+    "got": [
+     "other",
+     "unknown"
+    ]
+   },
+   {
+    "id": "m078",
+    "text": "naali chok h pani beh rha road pe 😤",
+    "expected": [
+     "sewer_overflow",
+     "unknown"
+    ],
+    "got": [
+     "other",
+     "unknown"
+    ]
+   },
+   {
+    "id": "m082",
+    "text": "low preshar ki problem h roz ki mhow naka ke paas",
+    "expected": [
+     "low_pressure",
+     "unknown"
+    ],
+    "got": [
+     "other",
+     "unknown"
+    ]
+   },
+   {
+    "id": "m084",
+    "text": "ड्रेनेज चोक है, घरों में नाली का पानी घुस रहा है, कई घर प्रभावित। खजराना",
+    "expected": [
+     "sewer_overflow",
+     "khajrana"
+    ],
+    "got": [
+     "other",
+     "khajrana"
+    ]
+   },
+   {
+    "id": "m088",
+    "text": "Supply time pe pani aata hai but itna low force ki tank bharta hi nahi, Bhawarkua area",
+    "expected": [
+     "low_pressure",
+     "bhawarkua"
+    ],
+    "got": [
+     "other",
+     "bhawarkua"
+    ]
+   },
+   {
+    "id": "m090",
+    "text": "Hamare area mein supply ka water ekdum ganda aur oily hai, already 2 complaints closed without action. Rajendra ngr",
+    "expected": [
+     "contamination",
+     "rajendra_nagar"
+    ],
+    "got": [
+     "contamination",
+     "unknown"
+    ]
+   },
+   {
+    "id": "m101",
+    "text": "pani bahut dheere aata h, ek balti bharne me aadha ghanta. malharganj",
+    "expected": [
+     "low_pressure",
+     "malharganj"
+    ],
+    "got": [
+     "other",
+     "malharganj"
+    ]
+   },
+   {
+    "id": "m103",
+    "text": "nal me hawa aa rhi h bas pani nahi 😂 wah",
+    "expected": [
+     "no_supply",
+     "unknown"
+    ],
+    "got": [
+     "other",
+     "unknown"
+    ]
+   },
+   {
+    "id": "m106",
+    "text": "bhaiya nal khola to pehle 10 min tak bilkul kaala pani aata hai fir thoda saaf, roz ka hai ye. pardesipura",
+    "expected": [
+     "contamination",
+     "pardeshipura"
+    ],
+    "got": [
+     "other",
+     "pardeshipura"
+    ]
+   },
+   {
+    "id": "m107",
+    "text": "gutter ka dhakkan khula h aur pura kala pani road pe aa gaya, gadi fisal rahi h. annapurna",
+    "expected": [
+     "sewer_overflow",
+     "annapurna"
+    ],
+    "got": [
+     "contamination",
+     "annapurna"
+    ]
+   },
+   {
+    "id": "m111",
+    "text": "Yeh kaisa paani supply ho raha hai 🙄 gutter water aur drinking water same lag raha hai. Banganga sector 2",
+    "expected": [
+     "contamination",
+     "banganga"
+    ],
+    "got": [
+     "other",
+     "banganga"
+    ]
+   },
+   {
+    "id": "m112",
+    "text": "nall me gnda pani aa rha h bdbu marta hai pura kala kala sa sudama ngr",
+    "expected": [
+     "contamination",
+     "sudama_nagar"
+    ],
+    "got": [
+     "other",
+     "unknown"
+    ]
+   },
+   {
+    "id": "m114",
+    "text": "light nahi jalti raat ko, bhagirathpura main gali, pehle bhi bola tha kuch nahi hua",
+    "expected": [
+     "streetlight",
+     "bhagirathpura"
+    ],
+    "got": [
+     "other",
+     "bhagirathpura"
+    ]
+   },
+   {
+    "id": "m117",
+    "text": "नल सूखे पड़े हैं, टैंकर भी नहीं आया, बहुत परेशानी है। बाणगंगा",
+    "expected": [
+     "no_supply",
+     "banganga"
+    ],
+    "got": [
+     "other",
+     "banganga"
+    ]
+   }
+  ]
+ }
+}

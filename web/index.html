@@ -37,6 +37,7 @@
         <div><i class="ln ln-risk"></i>Main crossing sewer</div>
       </div>
       <div class="date-badge"><div id="date-label">-</div><div id="date-sub"></div></div>
+      <div class="real-world hidden" id="real-world"></div>
     </section>
 
     <aside id="panel">
@@ -45,6 +46,7 @@
         <button data-tab="locality">Locality</button>
         <button data-tab="audit">Closure audit</button>
         <button data-tab="live">Try it live</button>
+        <button data-tab="phones">Phones</button>
         <button data-tab="results">Results</button>
       </nav>
 
@@ -69,7 +71,12 @@
 
       <div class="tab hidden" id="tab-live">
         <h2>Try it live</h2>
-        <p class="muted">Type a complaint the way a citizen would: Hindi, Hinglish or English.</p>
+        <p class="muted">Speak or type a complaint the way a citizen would: Hindi, Hinglish or English. It lands on the map.</p>
+        <div class="voice-row">
+          <button class="mic" id="mic" title="Speak a complaint"><span class="mic-dot"></span><span id="mic-label">Speak complaint</span></button>
+          <select id="mic-lang" title="Speech language"><option value="hi-IN">हिंदी</option><option value="en-IN">English (India)</option></select>
+        </div>
+        <div class="muted small" id="mic-status"></div>
         <textarea id="live-text" rows="3">भागीरथपुरा गली 4 में नल से बदबूदार पीला पानी आ रहा है, बच्चों को उल्टी हो रही है</textarea>
         <div class="row">
           <button class="btn" id="live-go">Analyse complaint</button>
@@ -81,6 +88,15 @@
         <textarea id="audit-note" rows="2">शिकायत का निराकरण कर दिया गया है।</textarea>
         <button class="btn" id="audit-go">Check closure</button>
         <div id="audit-out"></div>
+      </div>
+
+      <div class="tab hidden" id="tab-phones">
+        <div class="row between">
+          <h2>What people receive</h2>
+          <div class="seg" id="phone-toggle"><button data-phone="citizen" class="active">Citizen</button><button data-phone="engineer">Zonal engineer</button></div>
+        </div>
+        <p class="muted" id="phone-caption"></p>
+        <div class="phone"><div class="phone-top"><span id="phone-title"></span><span class="phone-sub" id="phone-sub"></span></div><div class="phone-body" id="phone-body"></div></div>
       </div>
 
       <div class="tab hidden" id="tab-results">
@@ -107,6 +123,7 @@
   </footer>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="engine.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

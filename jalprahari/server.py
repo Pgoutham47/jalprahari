@@ -7,18 +7,16 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import audit, llm, nlp, pipeline, simulate
-from .geo import build_localities
+from . import api_core, llm, pipeline, simulate
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 WEB = ROOT / "web"
-LOCS = build_localities()
 
 app = FastAPI(title="JalPrahari", version="0.1.0")
 
@@ -54,18 +52,20 @@ def replay():
 
 @app.post("/api/analyze")
 def analyze(body: AnalyzeIn):
-    use = llm.enabled()
-    p = nlp.parse(body.text, body.gps, LOCS, use_claude=use)
-    loc = LOCS.get(p.locality) if p.locality else None
-    return {**p.dict(), "locality_name": loc.name if loc else None,
-            "locality_name_hi": loc.name_hi if loc else None, "claude_available": use}
+    return api_core.analyze(body.text, body.gps)
 
 
 @app.post("/api/audit")
 def audit_one(body: AuditIn):
-    p = nlp.parse(body.complaint, None, LOCS)
-    c = {"text": body.complaint, "parsed": p.dict(), "closure": {"action_taken": body.action_taken}}
-    return audit.check(c, {}, use_claude=llm.enabled())
+    return api_core.audit_closure(body.complaint, body.action_taken)
+
+
+@app.get("/eval-results.json")
+def eval_results():
+    f = ROOT / "eval" / "results.json"
+    if not f.exists():
+        raise HTTPException(404, "run python -m jalprahari.eval_messy first")
+    return FileResponse(f, media_type="application/json")
 
 
 @app.get("/")

@@ -108,9 +108,10 @@ Complaints arrive in Hindi, Hinglish (Hindi in Roman script) or English, often i
 
 For each complaint decide:
 - category: the main issue. "contamination" = water that looks, smells or tastes wrong (dirty, yellow, black, sewage smell, worms). "illness" = people sick (vomiting, diarrhoea, hospital) linked to water. "sewer_overflow" = drains or chambers overflowing on the street, not tap water.
-- locality: the key of the Indore locality named in the text, using the gazetteer below. Use "unknown" if none is named.
+- locality: the key of the Indore locality the complaint is in, using the gazetteer below. Names may be misspelt or given as a well-known landmark or street inside the locality; use your knowledge of Indore only when you are confident. Use "unknown" if the text does not place the complaint.
 - severity: 1 routine service issue, 2 water-quality problem, 3 health risk (illness, children affected, worms, many households).
 - says_unresolved: true if the citizen says an earlier complaint was closed or ignored without a fix.
+If a complaint mentions several issues, pick the one that matters most for public health.
 
 Gazetteer (key: names):
 {gazetteer}"""
