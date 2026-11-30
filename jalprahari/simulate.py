@@ -107,7 +107,8 @@ T = {
 LANDMARKS = ["मंदिर", "चौकी", "school", "दूध डेयरी", "पानी की टंकी", "masjid", "बस स्टॉप", "park", "kirana store"]
 
 GENUINE_CLOSURES = [
-    "Zonal team visited {loc} lane {g}. Leaking joint on {seg} replaced, line flushed for 2 hrs, residual chlorine 0.5 mg/L tested OK. Citizen informed.",
+    "Zonal team visited {loc} lane {g}. Leaking joint on {seg} replaced, line flushed for 2 hrs, "
+    "residual chlorine 0.5 mg/L tested OK. Citizen informed.",
     "Valve at {loc} {lm} repaired, supply restored at 6:40 AM. Photo uploaded.",
     "जोन टीम ने {loc} गली {g} में निरीक्षण किया, लीकेज ठीक किया गया, क्लोरीन जांच 0.4 mg/L, नागरिक से बात की गई",
     "Chamber at {loc} lane {g} desilted by sewer gang, overflow stopped. Before/after photos attached.",
@@ -134,10 +135,10 @@ CHANNELS = ["311 app", "CM Helpline 181", "WhatsApp", "311 voice"]
 def _poisson(rng: random.Random, lam: float) -> int:
     if lam <= 0:
         return 0
-    l, k, p = math.exp(-lam), 0, 1.0
+    limit, k, p = math.exp(-lam), 0, 1.0
     while True:
         p *= rng.random()
-        if p <= l:
+        if p <= limit:
             return k
         k += 1
 
@@ -205,7 +206,8 @@ def generate(seed: int = 7) -> dict:
             "channel": rng.choice(CHANNELS),
             "citizen": citizen,
             "text": _text(rng, cat, loc, lang, mention),
-            "gps": [round(loc.lat + rng.uniform(-jitter, jitter), 5), round(loc.lon + rng.uniform(-jitter, jitter), 5)] if has_gps else None,
+            "gps": ([round(loc.lat + rng.uniform(-jitter, jitter), 5), round(loc.lon + rng.uniform(-jitter, jitter), 5)]
+                    if has_gps else None),
             "truth_locality": loc.key,
             "truth_category": cat,
             "truth_outbreak": outbreak,
@@ -240,7 +242,8 @@ def generate(seed: int = 7) -> dict:
             first = add(d, loc, cat, True)
             if rng.random() < 0.22:  # files again, same day or next
                 for _ in range(rng.randint(1, 4)):
-                    add(d + timedelta(days=rng.randint(0, 1)), loc, cat, True, citizen=first["citizen"], lang=first["truth_lang"])
+                    add(d + timedelta(days=rng.randint(0, 1)), loc, cat, True,
+                        citizen=first["citizen"], lang=first["truth_lang"])
         # Light spillover into the next-door locality.
         if outbreak_rate(d) > 3:
             nb = locs[loc.neighbours[0]]
@@ -272,12 +275,13 @@ def generate(seed: int = 7) -> dict:
     return {
         "meta": {"start": START.isoformat(), "end": END.isoformat(), "first_illness": FIRST_ILLNESS.isoformat(),
                  "outbreak_locality": OUTBREAK_AT, "decoy_locality": DECOY_AT, "seed": seed,
-                 "note": "Synthetic data. Timeline modelled on public reporting of the Dec 2025 Bhagirathpura outbreak."},
+                 "note": ("Synthetic data. Timeline modelled on public reporting of the "
+                          "Dec 2025 Bhagirathpura outbreak.")},
         "planned_works": [
             {"locality": DECOY_AT, "date": "2025-11-26", "work": "Main valve replacement on W-06; flushing scheduled"},
             {"locality": "navlakha", "date": "2025-12-08", "work": "New service connections"},
         ],
-        "localities": [asdict(l) for l in locs.values()],
+        "localities": [asdict(loc) for loc in locs.values()],
         "network": [asdict(s) for s in net],
         "complaints": complaints,
         "health": health,

@@ -8,7 +8,8 @@ ACTIONS = {
         ("Call back 3 complainants to confirm the problem", "3 शिकायतकर्ताओं को कॉल करके समस्या की पुष्टि करें"),
     ],
     "WARNING": [
-        ("Send a zonal team within 6 hours: chlorine + bacteriological samples", "6 घंटे में जोन टीम भेजें: क्लोरीन और जीवाणु जांच के सैंपल"),
+        ("Send a zonal team within 6 hours: chlorine + bacteriological samples",
+         "6 घंटे में जोन टीम भेजें: क्लोरीन और जीवाणु जांच के सैंपल"),
         ("Inspect the main where it crosses sewer / drain lines", "जहां मेन लाइन सीवर/नाली के पास से गुजरती है वहां जांच करें"),
         ("Flush the line and arrange tanker supply for affected lanes", "लाइन फ्लश करें, प्रभावित गलियों में टैंकर से पानी दें"),
         ("Reopen tickets closed in this cluster in the last 7 days", "पिछले 7 दिनों में बंद की गई शिकायतें फिर से खोलें"),
@@ -16,12 +17,14 @@ ACTIONS = {
     "OUTBREAK_PROBABLE": [
         ("Stop supply on the suspect main; tanker supply only", "संदिग्ध लाइन से सप्लाई रोकें, केवल टैंकर से पानी"),
         ("Issue a boil-water advisory in Hindi by loudspeaker and SMS", "पानी उबालकर पीने की सलाह लाउडस्पीकर और SMS से दें"),
-        ("Alert CMHO: door-to-door ORS and screening, open a health camp", "CMHO को सूचित करें: घर-घर ORS, जांच और स्वास्थ्य शिविर"),
+        ("Alert CMHO: door-to-door ORS and screening, open a health camp",
+         "CMHO को सूचित करें: घर-घर ORS, जांच और स्वास्थ्य शिविर"),
     ],
 }
 ESCALATION = {
     "WATCH": ["Zonal engineer"],
-    "WARNING": ["Zonal engineer", "Zonal officer (after 12 h unacknowledged)", "Additional Commissioner, water (after 24 h)"],
+    "WARNING": ["Zonal engineer", "Zonal officer (after 12 h unacknowledged)",
+                "Additional Commissioner, water (after 24 h)"],
     "OUTBREAK_PROBABLE": ["Zonal officer", "Municipal Commissioner", "CMHO / district health", "Collector"],
 }
 LEVEL_HI = {"WATCH": "निगरानी", "WARNING": "चेतावनी", "OUTBREAK_PROBABLE": "संभावित प्रकोप"}

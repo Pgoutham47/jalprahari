@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from dataclasses import dataclass, asdict
+from dataclasses import asdict, dataclass
 
 from . import llm
 from .geo import Locality, haversine_m
@@ -69,7 +69,7 @@ def _match_locality(text: str, locs: dict[str, Locality]) -> str | None:
 def _nearest(gps, locs: dict[str, Locality], max_m: float = 1500) -> str | None:
     if not gps:
         return None
-    d, key = min((haversine_m(gps[0], gps[1], l.lat, l.lon), l.key) for l in locs.values())
+    d, key = min((haversine_m(gps[0], gps[1], loc.lat, loc.lon), loc.key) for loc in locs.values())
     return key if d <= max_m else None
 
 
@@ -114,11 +114,11 @@ For each complaint decide:
 If a complaint mentions several issues, pick the one that matters most for public health.
 
 Gazetteer (key: names):
-{gazetteer}"""
+{gazetteer}"""  # noqa: E501 (prompt text, kept verbatim)
 
 
 def parse_with_claude(text: str, gps, locs: dict[str, Locality]) -> Parsed | None:
-    gaz = "\n".join(f"{l.key}: {l.name}, {l.name_hi}, {', '.join(l.aliases)}" for l in locs.values())
+    gaz = "\n".join(f"{loc.key}: {loc.name}, {loc.name_hi}, {', '.join(loc.aliases)}" for loc in locs.values())
     schema = {
         "type": "object",
         "properties": {

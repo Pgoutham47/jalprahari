@@ -83,10 +83,10 @@ class Detector:
             s, nd = self._rate(lambda x, loc=loc: len(self.daily_households[loc].get(x, ())), d)
             tot, n = tot + s, n + nd
         city_rate = max(tot / max(n, 1), 0.05)
-        for key, loc in self.locs.items():
+        for key in self.locs:
             hh = self.daily_households[key]
             k = len(set().union(*(hh.get(d - timedelta(days=i), set()) for i in range(WINDOW))))
-            hist, nd = self._rate(lambda x: len(hh.get(x, ())), d)
+            hist, nd = self._rate(lambda x, hh=hh: len(hh.get(x, ())), d)
             alpha = 14.0  # prior strength, in days
             lam = (hist + alpha * city_rate) / (nd + alpha)
             mu = lam * WINDOW
@@ -94,7 +94,7 @@ class Detector:
 
             hs = self.health[key]
             h_k = self._window_sum(hs, d, WINDOW)
-            h_hist, h_nd = self._rate(lambda x: hs.get(x, 0), d)
+            h_hist, h_nd = self._rate(lambda x, hs=hs: hs.get(x, 0), d)
             h_mu = max(h_hist / h_nd, 0.2) * WINDOW
             s_h = score(poisson_sf(h_k, h_mu)) if h_k > h_mu else 0.0
 
@@ -121,8 +121,10 @@ class Detector:
             risk = round(lo + raw * (hi - lo), 1)
             reasons = []
             if k:
+                odds = 10 ** s_c
+                luck = "less than 1 in a million" if odds >= 1e6 else f"1 in {odds:,.0f}"
                 reasons.append(f"{k} households reported water-quality problems in {WINDOW} days "
-                               f"(normal: {mu:.1f}; chance of this by luck: 1 in {10 ** s_c:,.0f})")
+                               f"(normal: {mu:.1f}; chance of this by luck: {luck})")
             if s_h >= 2:
                 reasons.append(f"PHC diarrhoea cases: {h_k} in {WINDOW} days vs normal {h_mu:.1f}")
             if unresolved:

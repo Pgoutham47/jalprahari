@@ -11,7 +11,6 @@ import os
 from functools import lru_cache
 
 
-
 def _load_dotenv() -> None:
     """Read KEY=value lines from a local, git-ignored .env so the key never
     has to be typed into a shared terminal or committed."""

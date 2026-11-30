@@ -27,24 +27,25 @@ QUALITY = {"contamination", "illness"}  # what feeds the outbreak detector
 
 
 def load(path: Path) -> list[dict]:
-    return [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines() if l.strip()]
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
 def score(rows: list[dict], preds: list[dict | None]) -> dict:
     n = len(rows)
     ok = [p is not None for p in preds]
-    cat = sum(p is not None and p["category"] == r["category"] for r, p in zip(rows, preds))
-    loc = sum(p is not None and (p["locality"] or "unknown") == r["locality"] for r, p in zip(rows, preds))
-    unres = sum(p is not None and p["says_unresolved"] == r["says_unresolved"] for r, p in zip(rows, preds))
+    pairs = list(zip(rows, preds, strict=False))
+    cat = sum(p is not None and p["category"] == r["category"] for r, p in pairs)
+    loc = sum(p is not None and (p["locality"] or "unknown") == r["locality"] for r, p in pairs)
+    unres = sum(p is not None and p["says_unresolved"] == r["says_unresolved"] for r, p in pairs)
     # The detector only needs to know "is this a water-quality / illness report, and where".
-    tp = sum(p is not None and r["category"] in QUALITY and p["category"] in QUALITY for r, p in zip(rows, preds))
-    fp = sum(p is not None and r["category"] not in QUALITY and p["category"] in QUALITY for r, p in zip(rows, preds))
-    fn = sum(r["category"] in QUALITY and (p is None or p["category"] not in QUALITY) for r, p in zip(rows, preds))
+    tp = sum(p is not None and r["category"] in QUALITY and p["category"] in QUALITY for r, p in pairs)
+    fp = sum(p is not None and r["category"] not in QUALITY and p["category"] in QUALITY for r, p in pairs)
+    fn = sum(r["category"] in QUALITY and (p is None or p["category"] not in QUALITY) for r, p in pairs)
     usable = sum(p is not None and r["category"] in QUALITY and p["category"] in QUALITY
-                 and (p["locality"] or "unknown") == r["locality"] for r, p in zip(rows, preds))
+                 and (p["locality"] or "unknown") == r["locality"] for r, p in pairs)
     n_quality = sum(r["category"] in QUALITY for r in rows)
     by_lang = defaultdict(lambda: [0, 0])
-    for r, p in zip(rows, preds):
+    for r, p in pairs:
         by_lang[r["lang"]][1] += 1
         by_lang[r["lang"]][0] += p is not None and p["category"] == r["category"]
     return {
@@ -91,7 +92,7 @@ def main() -> None:
         results["errors"][k] = [
             {"id": r["id"], "text": r["text"], "expected": [r["category"], r["locality"]],
              "got": [p["category"], p["locality"] or "unknown"] if p else None}
-            for r, p in zip(rows, preds)
+            for r, p in zip(rows, preds, strict=False)
             if p is None or p["category"] != r["category"] or (p["locality"] or "unknown") != r["locality"]]
 
     EVAL.mkdir(exist_ok=True)
@@ -106,13 +107,14 @@ def report(res: dict) -> str:
     rows = [("Category correct", "category_accuracy"), ("Locality correct", "locality_accuracy"),
             ("Water-quality report detected (recall)", "water_quality_recall"),
             ("Water-quality flags that are right (precision)", "water_quality_precision"),
-            ("Quality reports usable by the detector (right type + right place)", "quality_reports_usable_for_detection"),
+            ("Quality reports usable by the detector (right type + right place)",
+             "quality_reports_usable_for_detection"),
             ("“Closed without a fix” correct", "says_unresolved_accuracy")]
 
     def fmt(v):
         return f"{v:.0%}" if isinstance(v, float) else str(v)
 
-    out = [f"# Messy-complaint evaluation\n",
+    out = ["# Messy-complaint evaluation\n",
            f"{eng[names[0]]['n']} hand-written complaints in Hindi, Hinglish, English and code-mixed text "
            f"(`{res['file']}`), written without reference to the parser's keyword lists.\n",
            "| | " + " | ".join(n.capitalize() for n in names) + " |",
@@ -128,14 +130,16 @@ def report(res: dict) -> str:
     if res.get("model"):
         u = res["claude_usage"]
         out.append(f"\nClaude model: `{res['model']}`, {u['calls']} calls, {u['input_tokens']:,} input and "
-                   f"{u['output_tokens']:,} output tokens ({u['cache_read_input_tokens']:,} input tokens read from cache).")
+                   f"{u['output_tokens']:,} output tokens "
+                   f"({u['cache_read_input_tokens']:,} input tokens read from cache).")
     for n in names:
         errs = res["errors"][n]
         out.append(f"\n<details><summary>{n.capitalize()} mistakes ({len(errs)})</summary>\n")
         out.append("| id | text | expected | got |\n|---|---|---|---|")
         for e in errs:
             t = e["text"].replace("|", "/").replace("\n", " ")
-            out.append(f"| {e['id']} | {t} | {' / '.join(e['expected'])} | {' / '.join(e['got']) if e['got'] else 'no answer'} |")
+            got = " / ".join(e["got"]) if e["got"] else "no answer"
+            out.append(f"| {e['id']} | {t} | {' / '.join(e['expected'])} | {got} |")
         out.append("\n</details>")
     return "\n".join(out) + "\n"
 

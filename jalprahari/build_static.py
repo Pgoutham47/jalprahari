@@ -11,7 +11,7 @@ import shutil
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PY_FILES = ["__init__.py", "geo.py", "llm.py", "nlp.py", "audit.py", "api_core.py"]
+PY_FILES = ["__init__.py", "geo.py", "llm.py", "nlp.py", "audit.py", "replies.py", "api_core.py"]
 
 
 def build(out: Path = ROOT / "site") -> Path:
@@ -19,6 +19,12 @@ def build(out: Path = ROOT / "site") -> Path:
     if out.exists():
         shutil.rmtree(out)
     shutil.copytree(ROOT / "web", out)
+    # Tell the page it is static, so it skips the server API probes.
+    index = out / "index.html"
+    marker = '<meta charset="utf-8">'
+    html = index.read_text(encoding="utf-8")
+    html = html.replace(marker, marker + '\n  <meta name="jalprahari-mode" content="static">', 1)
+    index.write_text(html, encoding="utf-8")
     shutil.copy(ensure_replay(), out / "replay.json")
     res = ROOT / "eval" / "results.json"
     if res.exists():

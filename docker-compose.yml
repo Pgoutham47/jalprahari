@@ -1,0 +1,17 @@
+# Local production-like run:  docker compose up --build   ->  http://localhost:8000
+services:
+  jalprahari:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env        # ANTHROPIC_API_KEY, JALPRAHARI_SALT, WHATSAPP_* ...
+        required: false
+    environment:
+      JALPRAHARI_DB: /data/jalprahari.db
+    volumes:
+      - jalprahari-data:/data
+    restart: unless-stopped
+
+volumes:
+  jalprahari-data:

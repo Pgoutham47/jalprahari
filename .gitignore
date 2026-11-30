@@ -8,3 +8,8 @@ __pycache__/
 data/sim.json
 # Built by `python -m jalprahari.build_static` (deployed by GitHub Actions)
 site/
+# Live intake database (SQLite + WAL/SHM files)
+*.db
+*.db-wal
+*.db-shm
+.ruff_cache/

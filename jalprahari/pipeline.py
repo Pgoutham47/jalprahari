@@ -11,15 +11,15 @@ from __future__ import annotations
 import argparse
 import json
 import random
-from collections import Counter, defaultdict
-from datetime import date, datetime, timedelta
+from collections import defaultdict
+from datetime import date, timedelta
 from pathlib import Path
 
 from . import audit, llm, nlp
 from .alerts import make_alert
 from .dedup import IncidentIndex
 from .detect import LEVELS, Detector
-from .geo import build_localities, build_network, vulnerability, Segment
+from .geo import build_localities, build_network, vulnerability
 
 
 def _pos(c: dict, locs) -> list[float]:
@@ -140,9 +140,9 @@ def run(sim_path: str = "data/sim.json", out_dir: str = "data", claude_sample: i
     replay = {
         "meta": sim["meta"],
         "localities": [{
-            "key": l.key, "name": l.name, "name_hi": l.name_hi, "lat": l.lat, "lon": l.lon,
-            "population": l.population, "vulnerability": vuln[l.key][0], "vuln_reasons": vuln[l.key][1],
-        } for l in locs.values()],
+            "key": loc.key, "name": loc.name, "name_hi": loc.name_hi, "lat": loc.lat, "lon": loc.lon,
+            "population": loc.population, "vulnerability": vuln[loc.key][0], "vuln_reasons": vuln[loc.key][1],
+        } for loc in locs.values()],
         "network": [{"id": s.id, "kind": s.kind, "locality": s.locality, "coords": s.coords,
                      "install_year": s.install_year, "material": s.material,
                      "crosses_sewer": s.crosses_sewer, "note": s.note} for s in net],
@@ -164,9 +164,9 @@ def _acc(pairs) -> float:
 
 
 def _prf(pred: list[bool], truth: list[bool]) -> dict:
-    tp = sum(p and t for p, t in zip(pred, truth))
-    fp = sum(p and not t for p, t in zip(pred, truth))
-    fn = sum(t and not p for p, t in zip(pred, truth))
+    tp = sum(p and t for p, t in zip(pred, truth, strict=False))
+    fp = sum(p and not t for p, t in zip(pred, truth, strict=False))
+    fn = sum(t and not p for p, t in zip(pred, truth, strict=False))
     prec = tp / max(tp + fp, 1)
     rec = tp / max(tp + fn, 1)
     return {"precision": round(prec, 3), "recall": round(rec, 3), "tp": tp, "fp": fp, "fn": fn}
@@ -193,7 +193,6 @@ def evaluate(sim, complaints, days, alerts, claude_cmp) -> dict:
                            if k not in ob_keys and a["level"] == "WATCH")
     decoy_max = max((LEVELS.index(d["assessments"][decoy]["level"]) for d in days), default=0)
 
-    water = [c for c in complaints if c["parsed"]["water_related"] or c["truth_category"] in nlp.WATER_CATEGORIES]
     contam_pred = [c["parsed"]["contamination_signal"] for c in complaints]
     contam_truth = [c["truth_category"] in ("contamination", "illness") for c in complaints]
     ob_complaints = [c for c in complaints if c["truth_locality"] == ob and c["truth_outbreak"]]
@@ -207,7 +206,8 @@ def evaluate(sim, complaints, days, alerts, claude_cmp) -> dict:
             "category_accuracy": _acc((c["parsed"]["category"], c["truth_category"]) for c in complaints),
             "water_quality_signal": _prf(contam_pred, contam_truth),
             "locality_accuracy": _acc((c["parsed"]["locality"], c["truth_locality"]) for c in complaints),
-            "locality_from_text_share": round(sum(c["parsed"]["locality_source"] == "text" for c in complaints) / len(complaints), 3),
+            "locality_from_text_share": round(
+                sum(c["parsed"]["locality_source"] == "text" for c in complaints) / len(complaints), 3),
             "claude_sample": claude_cmp,
         },
         "dedup": {

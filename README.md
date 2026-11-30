@@ -3,7 +3,7 @@
 **AI early warning for drinking-water contamination, built for Indore.**
 Build 2036 · Frontier 06: The Rise of New India · Civic governance + clean urban infrastructure
 
-**Live demo:** https://pgoutham47.github.io/jalprahari/ (click **Replay Bhagirathpura, Dec 2025**, then open **Phones** and **Try it live**)
+**Live demo:** https://pgoutham47.github.io/jalprahari/ (click **Watch the Bhagirathpura replay**, then try **Alerts**, **Phones** and **Intake**)
 
 ## The problem
 
@@ -23,12 +23,18 @@ Sources are in [the research report](reports/Frontier%2006%20Indore%20problem%20
 6. **Audits closures.** Tickets closed with boilerplate ("निराकरण कर दिया गया"), or closed while the cluster is still active, go back for a citizen callback.
 7. **Closes the loop with citizens.** The citizen gets a WhatsApp acknowledgement, a "was it really fixed?" callback when a closure looks fake (a "no" reopens the ticket), and locality advisories (boil water, tankers, ORS, health camp) when the alert level rises.
 
-### In the demo
+### The product
 
-- **Replay** of 8 weeks in Indore, with the Bhagirathpura story mode and a caption showing what happened in the real outbreak on the same dates.
-- **Phones** tab: the WhatsApp thread one Bhagirathpura resident receives, and the alerts the zonal engineer receives, with an Acknowledge button that stops the escalation.
-- **Try it live:** speak a complaint in Hindi or English (browser speech recognition, Chrome or Edge) or type one. It is classified, dropped on the map as a pin, and you see the WhatsApp reply the citizen would get. There is also a closure-note checker.
-- On the hosted demo there is no server: the same Python package runs in the browser through Pyodide, so the live tools work from a plain link.
+A command-centre dashboard for the city's water and health officials, with the same alerts going to engineers' and citizens' phones.
+
+- **City overview.** Live KPIs: active alerts by level, alerts awaiting acknowledgement, households reporting bad water against the city's normal, today's complaints, and closures sent back for re-check. A map of the 20 localities with complaints, water mains and mains that cross sewers.
+- **Alert workflow.** Each alert is an episode with an owner: **Acknowledge** (stops the escalation ladder), **Assign team**, **Log chlorine test** (readings below 0.2 mg/L are flagged), **Resolve** or **False alarm** with a reason, and **Reopen**. Every action is logged with who did it and when. Invalid steps are refused.
+- **Intake.** Speak or type a complaint in Hindi, Hinglish or English, or receive it from WhatsApp, 311 or 181 through the API. It is understood, de-duplicated, mapped and answered with a WhatsApp reply. Phone numbers are stored only as a salted hash and a masked form.
+- **Closure audit.** Flagged "resolved" tickets with the reason, plus a checker for any closure note.
+- **Phones.** One Bhagirathpura resident's WhatsApp thread (acknowledgement, fake-closure callback, locality advisories) and the zonal engineer's alert feed with Acknowledge.
+- **Daily brief.** A printable one-page water-safety brief for the commissioner (print or save as PDF), and CSV exports of alerts and flagged closures that open correctly in Excel, Hindi included.
+- **Story mode.** A guided replay of Bhagirathpura that pauses at each escalation with a plain-language caption, next to what actually happened on those dates.
+- **Works everywhere.** Hindi and English throughout, keyboard shortcuts (space plays, arrow keys step days), a phone layout, and a hosted demo that runs the Python engine in the browser, so it works from a plain link.
 
 ## Results on the simulated replay
 
@@ -101,11 +107,17 @@ flowchart LR
 | `jalprahari/audit.py` | Closure auditor: evidence of action, boilerplate, repeat complaints, active cluster |
 | `jalprahari/pipeline.py` | Runs everything day by day with no look-ahead, writes `data/replay.json` and the evaluation |
 | `jalprahari/api_core.py` | The live operations (analyse a complaint, audit a closure), shared by the server and the in-browser build |
-| `jalprahari/server.py` | FastAPI: dashboard, replay, live `/api/analyze` and `/api/audit` |
+| `jalprahari/replies.py` | Citizen WhatsApp replies and locality advisories in Hindi and English |
+| `jalprahari/server.py` | FastAPI app: dashboard, versioned API, middleware (logging, request IDs, security headers, gzip, rate limits), health checks |
+| `jalprahari/intake.py`, `store.py` | Complaint intake with de-duplication, SQLite persistence, phone hashing and masking |
+| `jalprahari/workflow.py` | Alert episode state machine and action log |
+| `jalprahari/exports.py` | CSV exports of alerts and flagged closures |
+| `jalprahari/whatsapp.py` | WhatsApp Cloud API webhook: verification, signature check, message and location handling, replies |
+| `jalprahari/config.py`, `logs.py` | Settings from the environment; JSON structured logs |
 | `jalprahari/eval_messy.py` | Evaluates the offline engine and Claude on the messy hand-written complaints |
 | `jalprahari/build_static.py` | Builds `site/` for static hosting, with the Python package for Pyodide |
-| `web/` | Leaflet + OpenStreetMap dashboard: replay, alerts, locality drill-down, audit, phones, voice and live analyser |
-| `web/engine.js` | Uses the Python server when there is one, otherwise runs the package in the browser with Pyodide |
+| `web/` | The dashboard (vanilla JavaScript, Leaflet + OpenStreetMap) |
+| `web/engine.js` | Talks to the server API when there is one; otherwise runs the Python package in the browser with Pyodide and keeps workflow and intake in local storage |
 
 ### Where Claude is used
 
@@ -114,6 +126,22 @@ flowchart LR
 - Requests enable server-side refusal fallbacks (`fallbacks: "default"`). Every Claude call falls back to the offline engine on any error, so the demo never breaks.
 
 The anomaly detection is plain statistics on purpose. It is transparent, cheap, and explainable to an engineer: "16 households in 3 days against a normal 0.4".
+
+## Production readiness
+
+| Area | What is in place |
+|---|---|
+| API | Versioned REST API under `/api/v1` with OpenAPI docs at `/docs`: intake, alert workflow, exports, live analysis and audit. See [docs/API.md](docs/API.md). |
+| Channels | WhatsApp Cloud API webhook with token verification, HMAC signature checks, location messages and replies. 311 / 181 exports post to the intake API. |
+| Data | SQLite persistence for complaints and alert actions. Phone numbers are kept only as a salted SHA-256 hash and a masked form, and GPS is rounded to about 100 m. See [docs/PRIVACY.md](docs/PRIVACY.md) (written with India's DPDP Act 2023 in mind). |
+| Reliability | Every Claude call falls back to the offline engine. `/healthz` and `/readyz` checks, JSON logs with request IDs, gzip responses. |
+| Security | Rate limits on the paid and write endpoints, security headers, CORS off by default, no secrets in the frontend, `.env` git-ignored. |
+| Deployment | Dockerfile (non-root, health check), docker-compose, and a Fly.io config for the Mumbai region with a persistent volume. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). |
+| Quality | 26 automated tests: pipeline, parser, API, webhook, workflow, exports and rate limits. Ruff lint. GitHub Actions runs lint and tests on every push before deploying the demo. |
+
+**Not yet done:** officer sign-in and roles (the officer endpoints are open, so put them behind the city's single sign-on or a VPN before going live). Live intake is stored and de-duplicated but does not yet feed the outbreak detector, which still runs on the replay. One server process per database.
+
+Architecture details are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Run it
 
@@ -147,13 +175,27 @@ To evaluate on the messy hand-written complaints (offline is free; `--claude` ma
 .venv/bin/python -m jalprahari.eval_messy --claude
 ```
 
-Tests:
+Tests and lint:
 
 ```bash
-.venv/bin/python -m pytest -q
+uv pip install --python .venv/bin/python -r requirements-dev.txt
 ```
 
-**Static hosting:** `.venv/bin/python -m jalprahari.build_static` writes `site/`, which any static host can serve. The live tools run in the browser with the offline engine. On every push to `main`, GitHub Actions runs the tests, builds `site/` and publishes it to GitHub Pages ([`.github/workflows/pages.yml`](.github/workflows/pages.yml)).
+```bash
+JALPRAHARI_OFFLINE=1 .venv/bin/python -m pytest -q
+```
+
+```bash
+.venv/bin/ruff check .
+```
+
+With Docker:
+
+```bash
+docker compose up --build
+```
+
+**Static hosting:** `.venv/bin/python -m jalprahari.build_static` writes `site/`, which any static host can serve. The live tools run in the browser with the offline engine, and alert actions and intake are kept in the browser's local storage. On every push to `main`, GitHub Actions runs the tests, builds `site/` and publishes it to GitHub Pages ([`.github/workflows/pages.yml`](.github/workflows/pages.yml)).
 
 **Voice:** the demo uses the browser's built-in speech recognition, which in Chrome sends audio to Google's speech service. A deployment would use an Indian-language speech service under the city's control, such as Bhashini, and the same parser behind it.
 
@@ -164,7 +206,8 @@ Tests:
 3. **Health feed:** daily PHC / IDSP diarrhoea counts from the district health office.
 4. **Integration:** add the module to Indore's command centre (ICCC). MP's first command centre was built as shared infrastructure for all seven MP smart cities, so one integration can reach Bhopal, Ujjain, Gwalior, Jabalpur, Satna and Sagar.
 5. **Event pilot:** Ujjain Simhastha 2028.
+6. **Before go-live:** officer sign-in through the city's single sign-on, live intake feeding the detector, a Postgres database for multiple server processes, and a speech service under the city's control.
 
 ## Tech stack
 
-Python 3.12, FastAPI, Pydantic, Anthropic Python SDK (Claude `claude-opus-5-5`, structured outputs), pure-Python statistics (Poisson scan, trigram similarity), Leaflet + OpenStreetMap, vanilla JavaScript, Web Speech API, Pyodide (Python in the browser), pytest, GitHub Actions + GitHub Pages.
+Python 3.12, FastAPI, Pydantic, Anthropic Python SDK (Claude `claude-opus-5-5`, structured outputs), pure-Python statistics (Poisson scan, trigram similarity), SQLite, Leaflet + OpenStreetMap, vanilla JavaScript, Web Speech API, Pyodide (Python in the browser), WhatsApp Cloud API, Docker, Fly.io, pytest, Ruff, GitHub Actions + GitHub Pages.

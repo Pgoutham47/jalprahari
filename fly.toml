@@ -1,0 +1,51 @@
+# Fly.io config for the JalPrahari API + dashboard.
+#
+#   fly launch --no-deploy --copy-config      # first time (keeps this file)
+#   fly volumes create jalprahari_data --region bom --size 1
+#   fly secrets set ANTHROPIC_API_KEY=sk-ant-... JALPRAHARI_SALT=$(openssl rand -hex 32)
+#   fly secrets set WHATSAPP_VERIFY_TOKEN=... WHATSAPP_APP_SECRET=... WHATSAPP_TOKEN=... WHATSAPP_PHONE_NUMBER_ID=...
+#   fly deploy
+#
+# Secrets (API keys, the phone-hash salt, WhatsApp credentials) are set with
+# `fly secrets set`, never in this file. See docs/DEPLOYMENT.md.
+
+app = "jalprahari"
+primary_region = "bom"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  HOST = "0.0.0.0"
+  PORT = "8000"
+  LOG_LEVEL = "INFO"
+  # The SQLite database lives on the mounted volume (data/jalprahari.db in a
+  # local checkout). The image's own data/ folder holds the replay, so the
+  # volume is mounted at /data instead of over it.
+  JALPRAHARI_DB = "/data/jalprahari.db"
+  # Fly's proxy sets Fly-Client-IP; use it for per-IP rate limiting.
+  JALPRAHARI_TRUST_PROXY = "1"
+
+[[mounts]]
+  source = "jalprahari_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  # Keep one machine: the dedup index and rate limiter are in memory and
+  # SQLite on a volume is single-writer.
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period = "20s"
+    interval = "30s"
+    method = "GET"
+    path = "/healthz"
+    timeout = "5s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
